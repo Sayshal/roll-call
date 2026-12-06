@@ -1,3 +1,14 @@
+## New Features
+
+- Any banner or notice can be clicked to dismiss it
+- New per-device setting Up Next Notice, off by default, shows a small notice when a player's turn is next. It replaces the on-deck banner
+- Players now get the settings gear in the dock
+
 ## Bug Fixes
 
-- With tucked cards and fixed card order, a stacked first card no longer slides under the round and control panel when its second or later member is acting
+- The dock's side tally no longer counts hidden combatants
+
+## Changes
+
+- The turn reminder banner now stays up longer
+- Turn reminders now go only to the online player whose assigned character is up. If no online player has it as their assigned character, every owner gets them

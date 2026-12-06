@@ -1,3 +1,9 @@
+## New Features
+
+- Any banner or notice can be clicked to dismiss it
+- New per-device setting Up Next Notice, off by default, shows a small notice when a player's turn is next. It replaces the on-deck banner
+- Players now get the settings gear in the dock
+
 ## Bug Fixes
 
 - 1 bugs squashed
