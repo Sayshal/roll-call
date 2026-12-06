@@ -1,8 +1,3 @@
-## New Features
-
-- New user setting Dock Text Size scales health labels, initiative and badges on dock cards. It applies on all of that user's devices. Names keep their size
-- New user settings Maximum Dock Length and Center Dock on Edge apply on all of that user's devices. Maximum Dock Length caps the share of its edge the dock takes. Cards past the limit scroll with the mouse wheel. Center Dock on Edge keeps an edge dock centered
-
 ## Bug Fixes
 
-- With tucked cards and a long dock, the first visible card no longer covers the round and control panel once turns advance. The panel's buttons stay clickable
+- With tucked cards and fixed card order, a stacked first card no longer slides under the round and control panel when its second or later member is acting

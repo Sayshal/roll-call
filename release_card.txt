@@ -1,8 +1,3 @@
-## New Features
-
-- New user setting Dock Text Size scales health labels, initiative and badges on dock cards
-- New user settings Maximum Dock Length and Center Dock on Edge control dock length and centering
-
 ## Bug Fixes
 
 - 1 bugs squashed
