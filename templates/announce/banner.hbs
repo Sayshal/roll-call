@@ -2,7 +2,15 @@
   {{#if glow}}
     <div class="rc-edge"></div>
   {{/if}}
-  {{#if banner}}
+  {{#if (eq variant "ondeck")}}
+    <div class="rc-notice">
+      {{#if img}}<div class="rc-notice-art" style="background-image: url('{{img}}')"></div>{{/if}}
+      <div>
+        <div class="rc-notice-title">{{title}}</div>
+        {{#if subtitle}}<div class="rc-notice-sub">{{subtitle}}</div>{{/if}}
+      </div>
+    </div>
+  {{else if banner}}
     <div class="rc-banner">
       <div class="rc-banner-line"></div>
       <div class="rc-banner-line is-bottom"></div>

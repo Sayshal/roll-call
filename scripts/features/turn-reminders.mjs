@@ -39,13 +39,16 @@ export class TurnReminders {
   }
 
   /**
-   * Whether this user is reminded for a combatant.
+   * Whether this user is reminded for a combatant: the online player whose character it is, else every owner.
    * @param {Combatant|null} combatant The combatant.
    * @returns {boolean} Whether the reminder is for this user.
    */
   static #isMine(combatant) {
     if (!combatant) return false;
-    return game.user.isGM ? !combatant.hasPlayerOwner : combatant.isOwner;
+    if (game.user.isGM) return !combatant.hasPlayerOwner;
+    if (!combatant.isOwner) return false;
+    const player = combatant.players.find((user) => user.active && user.character?.id === combatant.actorId);
+    return !player || player === game.user;
   }
 
   /**
@@ -80,17 +83,17 @@ export class TurnReminders {
     if (!combat.active || !combat.started || !game.settings.get(MODULE.ID, MODULE.SETTINGS.REMINDERS_ENABLED)) return;
     const { combatant, nextCombatant } = combat;
     if (prior?.round === combat.round && TurnReminders.#sameGroup(combat.combatants.get(prior.combatantId), combatant)) return;
-    const banner = game.settings.get(MODULE.ID, MODULE.SETTINGS.REMINDER_BANNER);
-    const glow = game.settings.get(MODULE.ID, MODULE.SETTINGS.REMINDER_GLOW);
     if (TurnReminders.#isMine(combatant)) {
       const subtitle = _loc('ROLLCALL.Reminder.TurnSubtitle', { name: combatant.name, round: combat.round });
+      const banner = game.settings.get(MODULE.ID, MODULE.SETTINGS.REMINDER_BANNER);
+      const glow = game.settings.get(MODULE.ID, MODULE.SETTINGS.REMINDER_GLOW);
       announce({ variant: 'turn', title: _loc('ROLLCALL.Reminder.YourTurn'), subtitle, img: combatant.img, banner, glow });
       if (game.settings.get(MODULE.ID, MODULE.SETTINGS.REMINDER_PAN)) panToCombatant(combatant);
       return;
     }
-    if (!TurnReminders.#isMine(nextCombatant)) return;
+    if (!game.settings.get(MODULE.ID, MODULE.SETTINGS.REMINDER_ON_DECK) || !TurnReminders.#isMine(nextCombatant)) return;
     const subtitle = combatant?.visible ? _loc('ROLLCALL.Reminder.After', { name: displayName(game.user, combatant) }) : null;
-    announce({ variant: 'ondeck', title: _loc('ROLLCALL.Dock.OnDeck'), subtitle, img: nextCombatant.img, banner, glow });
+    announce({ variant: 'ondeck', title: _loc('ROLLCALL.Reminder.UpNext', { name: nextCombatant.name }), subtitle, img: nextCombatant.img, glow: false });
   }
 
   /**

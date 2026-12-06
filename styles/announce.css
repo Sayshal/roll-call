@@ -1,4 +1,6 @@
 .rc-announce {
+  --roll-call-hold: 0ms;
+
   inset: 0;
   z-index: var(--z-index-app);
   position: fixed;
@@ -15,17 +17,54 @@
       inset 0 0 0 0.125rem var(--roll-call-glow-hot),
       inset 0 0 5.5rem 0.875rem var(--roll-call-glow),
       inset 0 0 14rem 2.5rem var(--roll-call-accent-soft);
-    animation: rc-edge-pulse 2200ms ease-in-out both;
-  }
-
-  &.is-ondeck .rc-edge {
-    box-shadow:
-      inset 0 0 0 0.0625rem var(--roll-call-glow),
-      inset 0 0 4.5rem 0.5rem var(--roll-call-accent-soft);
+    animation: rc-edge-pulse calc(2200ms + var(--roll-call-hold)) ease-in-out both;
   }
 
   &.is-nudge .rc-edge {
     animation-iteration-count: 2;
+  }
+
+  &.is-turn {
+    --roll-call-hold: 2500ms;
+  }
+
+  .rc-notice {
+    gap: 0.75rem;
+    display: flex;
+    position: absolute;
+    top: 20%;
+    left: 50%;
+    align-items: center;
+    padding: 0.5rem 1.25rem 0.5rem 0.5rem;
+    border: 0.0625rem solid var(--roll-call-accent);
+    border-radius: 0.375rem;
+    background: var(--roll-call-scrim);
+    box-shadow: 0 0.25rem 1rem var(--roll-call-shadow);
+    animation:
+      rc-notice-in 320ms var(--roll-call-ease-out) both,
+      rc-notice-in 260ms ease-in 2600ms reverse forwards;
+    pointer-events: auto;
+    cursor: pointer;
+    translate: -50% 0;
+  }
+
+  .rc-notice-art {
+    width: 2.5rem;
+    height: 2.5rem;
+    border: 0.0625rem solid var(--roll-call-accent);
+    border-radius: 50%;
+    background: center / cover no-repeat;
+  }
+
+  .rc-notice-title {
+    color: var(--roll-call-fg-bright);
+    font-weight: 600;
+    font-size: var(--font-size-16);
+  }
+
+  .rc-notice-sub {
+    color: var(--roll-call-fg);
+    font-size: var(--font-size-12);
   }
 
   .rc-banner {
@@ -40,8 +79,10 @@
     background: linear-gradient(90deg, transparent 0%, var(--roll-call-scrim) 9%, var(--roll-call-scrim) 91%, transparent 100%);
     animation:
       rc-banner-in 420ms var(--roll-call-ease-out) both,
-      rc-banner-out 260ms ease-in 2020ms forwards;
+      rc-banner-out 260ms ease-in calc(2020ms + var(--roll-call-hold)) forwards;
     transform: skewX(var(--roll-call-slant));
+    pointer-events: auto;
+    cursor: pointer;
   }
 
   .rc-banner-line {
@@ -98,12 +139,6 @@
     animation: rc-banner-text 520ms var(--roll-call-ease-out) 80ms both;
   }
 
-  &.is-ondeck .rc-banner-title {
-    color: var(--roll-call-fg);
-    font-size: 3.75rem;
-    text-shadow: none;
-  }
-
   &.is-event .rc-banner-title {
     color: var(--roll-call-warn);
     font-size: 4rem;
@@ -150,7 +185,7 @@
     background: none;
     animation:
       rc-unfurl 560ms var(--roll-call-ease-out) both,
-      rc-furl 360ms ease-in 2360ms forwards;
+      rc-furl 360ms ease-in calc(2360ms + var(--roll-call-hold)) forwards;
     filter: drop-shadow(0 0.5rem 1rem var(--roll-call-shadow));
 
     &::before {
@@ -222,7 +257,6 @@
   }
 
   .rc-banner-title,
-  &.is-ondeck .rc-banner-title,
   &.is-event .rc-banner-title {
     color: var(--roll-call-ink);
     font: 400 1.75rem/1 var(--roll-call-font-display);
@@ -244,10 +278,6 @@
     color: var(--roll-call-fg);
     background: var(--roll-call-danger);
     transform: none;
-  }
-
-  &.is-ondeck {
-    --roll-call-ribbon-w: 27.5rem;
   }
 
   &.is-nudge {
@@ -324,6 +354,13 @@
   to {
     opacity: 1;
     letter-spacing: 0.02em;
+  }
+}
+
+@keyframes rc-notice-in {
+  from {
+    opacity: 0;
+    transform: translateY(-1.5rem);
   }
 }
 

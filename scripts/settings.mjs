@@ -314,6 +314,13 @@ export function registerSettings() {
     config: true,
     type: new BooleanField({ initial: true })
   });
+  r(MODULE.ID, MODULE.SETTINGS.REMINDER_ON_DECK, {
+    name: 'ROLLCALL.Settings.ReminderOnDeck.Name',
+    hint: 'ROLLCALL.Settings.ReminderOnDeck.Hint',
+    scope: 'client',
+    config: true,
+    type: new BooleanField({ initial: false })
+  });
   r(MODULE.ID, MODULE.SETTINGS.REMINDER_GLOW, {
     name: 'ROLLCALL.Settings.ReminderGlow.Name',
     hint: 'ROLLCALL.Settings.ReminderGlow.Hint',

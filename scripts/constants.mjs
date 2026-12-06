@@ -73,6 +73,7 @@ const SETTINGS = {
   REMINDERS_ENABLED: 'remindersEnabled',
   REMINDER_BANNER: 'reminderBanner',
   REMINDER_GLOW: 'reminderGlow',
+  REMINDER_ON_DECK: 'reminderOnDeck',
   REMINDER_PAN: 'reminderPan',
   ROUND_EVENTS_ENABLED: 'roundEventsEnabled',
   SELECT_ACTIVE_TOKEN: 'selectActiveToken',

@@ -34,6 +34,7 @@ async function showOverlay(context) {
   const overlay = foundry.utils.parseHTML(html);
   document.querySelector('.rc-announce')?.remove();
   document.body.append(overlay);
+  overlay.querySelector('.rc-banner, .rc-notice')?.addEventListener('click', () => overlay.remove());
   await Promise.allSettled(overlay.getAnimations({ subtree: true }).map((animation) => animation.finished));
   overlay.remove();
 }

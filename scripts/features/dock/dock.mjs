@@ -513,15 +513,13 @@ export class RollCallDock extends HandlebarsApplicationMixin(ApplicationV2) {
     context.nav = context.isGM && combat.started ? RollCallDock.#NAV : [];
     const eventsOn = game.settings.get(MODULE.ID, MODULE.SETTINGS.ROUND_EVENTS_ENABLED);
     context.events = eventsOn ? this.#prepareEvents(combat) : [];
-    context.controls = context.isGM
-      ? [
-          ...RollCallDock.#ROLLS,
-          combat.started ? RollCallDock.#END : RollCallDock.#START,
-          ...(eventsOn ? [RollCallDock.#ADD_EVENT] : []),
-          ...(combat.started && game.settings.get(MODULE.ID, MODULE.SETTINGS.VS_SCREEN) ? [RollCallDock.#SHOW_VS] : []),
-          RollCallDock.#SETTINGS
-        ]
-      : [];
+    const gmControls = [
+      ...RollCallDock.#ROLLS,
+      combat.started ? RollCallDock.#END : RollCallDock.#START,
+      ...(eventsOn ? [RollCallDock.#ADD_EVENT] : []),
+      ...(combat.started && game.settings.get(MODULE.ID, MODULE.SETTINGS.VS_SCREEN) ? [RollCallDock.#SHOW_VS] : [])
+    ];
+    context.controls = [...(context.isGM ? gmControls : []), RollCallDock.#SETTINGS];
     return context;
   }
 

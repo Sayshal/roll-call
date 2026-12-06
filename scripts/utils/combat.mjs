@@ -42,9 +42,9 @@ export function isAlly(combatant) {
  * @returns {{allies: number, enemies: number}} Counts.
  */
 export function sideCounts(combat) {
-  const alive = combat.combatants.filter((combatant) => !getAdapter().isDefeated(combatant));
+  const alive = combat.combatants.filter((combatant) => !combatant.hidden && !getAdapter().isDefeated(combatant));
   return {
     allies: alive.filter(isAlly).length,
-    enemies: alive.filter((combatant) => !isAlly(combatant) && combatantDisposition(combatant) === CONST.TOKEN_DISPOSITIONS.HOSTILE && !combatant.hidden).length
+    enemies: alive.filter((combatant) => !isAlly(combatant) && combatantDisposition(combatant) === CONST.TOKEN_DISPOSITIONS.HOSTILE).length
   };
 }
