@@ -604,7 +604,7 @@ export class RollCallDock extends HandlebarsApplicationMixin(ApplicationV2) {
       obscured: !canSee(game.user, combatant, 'name'),
       order,
       depth: 100 - Math.abs(order - (fixed && combat.started ? turn : 0)),
-      first: order === 0,
+      first: fixed ? members === this.#stacks.values().next().value : order === 0,
       active,
       acted,
       targeted: !active && this.#targets.has(combatant.tokenId),
