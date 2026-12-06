@@ -161,7 +161,7 @@ export class RollCallDock extends HandlebarsApplicationMixin(ApplicationV2) {
   static #TOKEN_KEYS = ['name', 'texture', 'disposition', 'hidden', 'delta', 'actorId', 'actorLink'];
 
   /** @type {string[]} Settings whose change only moves or scales the dock. */
-  static #PLACEMENT_KEYS = [MODULE.SETTINGS.DOCK_PLACEMENT, MODULE.SETTINGS.DOCK_SCALE];
+  static #PLACEMENT_KEYS = [MODULE.SETTINGS.DOCK_CENTERED, MODULE.SETTINGS.DOCK_MAX_LENGTH, MODULE.SETTINGS.DOCK_PLACEMENT, MODULE.SETTINGS.DOCK_SCALE, MODULE.SETTINGS.DOCK_TEXT_SCALE];
 
   /** @type {string[]} Settings whose change re-evaluates the dock. */
   static #SETTING_KEYS = [
@@ -272,13 +272,15 @@ export class RollCallDock extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   /**
-   * This user's dock placement, or the GM-forced edge for players.
+   * This user's dock placement, or the GM-forced edge for players; edge docks sit centered when the user asks.
    * @returns {{edge: string, offset: number, x: number, y: number, vertical: boolean}} Placement.
    */
   #placement() {
     const forced = game.settings.get(MODULE.ID, MODULE.SETTINGS.DOCK_FORCED_EDGE);
     if (forced && !game.user.isGM) return { edge: forced, offset: 0.5, x: 0.5, y: 0.5 };
-    return game.settings.get(MODULE.ID, MODULE.SETTINGS.DOCK_PLACEMENT);
+    const placement = game.settings.get(MODULE.ID, MODULE.SETTINGS.DOCK_PLACEMENT);
+    if (placement.edge === 'float' || !game.settings.get(MODULE.ID, MODULE.SETTINGS.DOCK_CENTERED)) return placement;
+    return { ...placement, offset: 0.5 };
   }
 
   /**
@@ -289,27 +291,30 @@ export class RollCallDock extends HandlebarsApplicationMixin(ApplicationV2) {
     const placement = this.#placement();
     const scale = game.settings.get(MODULE.ID, MODULE.SETTINGS.DOCK_SCALE);
     const mode = tuck && game.settings.get(MODULE.ID, MODULE.SETTINGS.DOCK_TUCK);
+    const maxLength = game.settings.get(MODULE.ID, MODULE.SETTINGS.DOCK_MAX_LENGTH) / 100;
     const { classList } = this.element;
+    this.element.style.setProperty('--roll-call-text-scale', game.settings.get(MODULE.ID, MODULE.SETTINGS.DOCK_TEXT_SCALE));
     orient(this.element, placement);
     if (mode === 'crowded') {
       classList.add('rc-measuring');
       classList.remove('rc-tucked');
       classList.toggle('rc-tucked', isCrowded(this.element, placement, scale));
     } else if (mode) classList.toggle('rc-tucked', mode === 'always');
-    if (mode) this.#fade(placement, scale);
+    if (mode || (tuck && maxLength)) this.#fade(placement, scale, maxLength);
     applyPlacement(this.element, placement, scale);
     classList.remove('rc-measuring');
   }
 
   /**
    * Show only the run of cards that fits along the dock's edge, starting just before the active card when there is room, and fade the cut ends.
-   * A faded dock takes its edge's full length, so the controls hold still as it scrolls.
+   * A faded dock takes its full allowed length, so the controls hold still as it scrolls.
    * @param {object} placement Stored placement.
    * @param {number} scale Scale chosen by the user.
+   * @param {number} maxLength Share of the edge the dock may take; 0 for all of it.
    */
-  #fade(placement, scale) {
+  #fade(placement, scale, maxLength) {
     const items = [...this.element.querySelectorAll('.rc-card, .rc-event, .rc-divider, .rc-hidden-turn')];
-    for (const item of items) item.classList.remove('rc-faded', 'rc-fade-start', 'rc-fade-end');
+    for (const item of items) item.classList.remove('rc-faded', 'rc-fade-start', 'rc-fade-end', 'rc-fade-lead');
     Object.assign(this.element.style, { minHeight: '', minWidth: '' });
     if (!items.length) return;
     this.element.classList.add('rc-measuring');
@@ -318,7 +323,7 @@ export class RollCallDock extends HandlebarsApplicationMixin(ApplicationV2) {
     const end = (item) => start(item) + (vertical ? item.offsetHeight : item.offsetWidth);
     items.sort((a, b) => start(a) - start(b));
     const span = (from, to) => end(items[to]) - start(items[from]);
-    const length = roomAlong(this.element, placement, scale);
+    const length = roomAlong(this.element, placement, scale, maxLength);
     const room = length - ((vertical ? this.element.offsetHeight : this.element.offsetWidth) - span(0, items.length - 1));
     if (span(0, items.length - 1) <= room) return;
     const active = Math.max(
@@ -334,6 +339,7 @@ export class RollCallDock extends HandlebarsApplicationMixin(ApplicationV2) {
     while (to + 1 < items.length && span(from, to + 1) <= room) to++;
     items.forEach((item, index) => item.classList.toggle('rc-faded', index < from || index > to));
     items[from].classList.toggle('rc-fade-start', from > 0 && from !== active);
+    items[from].classList.toggle('rc-fade-lead', from > 0);
     items[to].classList.toggle('rc-fade-end', to < items.length - 1 && to !== active);
     this.element.style[vertical ? 'minHeight' : 'minWidth'] = `${length}px`;
   }

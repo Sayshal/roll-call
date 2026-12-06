@@ -145,6 +145,27 @@ export function registerSettings() {
     config: true,
     type: new NumberField({ initial: 1, min: 0.5, max: 1.5, step: 0.05 })
   });
+  r(MODULE.ID, MODULE.SETTINGS.DOCK_TEXT_SCALE, {
+    name: 'ROLLCALL.Settings.DockTextScale.Name',
+    hint: 'ROLLCALL.Settings.DockTextScale.Hint',
+    scope: 'user',
+    config: true,
+    type: new NumberField({ initial: 1, min: 0.75, max: 1.5, step: 0.05 })
+  });
+  r(MODULE.ID, MODULE.SETTINGS.DOCK_MAX_LENGTH, {
+    name: 'ROLLCALL.Settings.DockMaxLength.Name',
+    hint: 'ROLLCALL.Settings.DockMaxLength.Hint',
+    scope: 'user',
+    config: true,
+    type: new NumberField({ initial: 0, min: 0, max: 100, step: 5, integer: true })
+  });
+  r(MODULE.ID, MODULE.SETTINGS.DOCK_CENTERED, {
+    name: 'ROLLCALL.Settings.DockCentered.Name',
+    hint: 'ROLLCALL.Settings.DockCentered.Hint',
+    scope: 'user',
+    config: true,
+    type: new BooleanField({ initial: false })
+  });
   r(MODULE.ID, MODULE.SETTINGS.DOCK_TUCK, {
     name: 'ROLLCALL.Settings.DockTuck.Name',
     hint: 'ROLLCALL.Settings.DockTuck.Hint',

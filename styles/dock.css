@@ -56,11 +56,11 @@
   }
 
   &.rc-tucked {
-    .rc-card:not(.is-first) {
+    .rc-card:not(.is-first, .rc-fade-lead) {
       margin-left: var(--roll-call-tuck-x);
     }
 
-    &[data-orientation='vertical'] .rc-card:not(.is-first) {
+    &[data-orientation='vertical'] .rc-card:not(.is-first, .rc-fade-lead) {
       margin-top: var(--roll-call-tuck-y);
       margin-left: 0;
     }
@@ -94,7 +94,7 @@
     mask-image: linear-gradient(var(--roll-call-fade-start), rgb(0 0 0) 20%, transparent);
   }
 
-  &.rc-measuring .rc-card {
+  &.rc-measuring :is(.rc-card, .rc-codex-frame) {
     transition: none;
   }
 

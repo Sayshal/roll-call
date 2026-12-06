@@ -20,7 +20,7 @@
       --roll-call-codex-h: 9.75rem;
       --roll-call-codex-w: 6.5rem;
 
-      margin-top: 1rem;
+      margin-top: calc(1rem * var(--roll-call-text-scale, 1));
     }
 
     &.is-acted {
@@ -187,8 +187,8 @@
     overflow: visible;
     font-style: italic;
     font-weight: 500;
-    font-size: 0.6875rem;
-    line-height: 0.8125rem;
+    font-size: calc(0.6875rem * var(--roll-call-text-scale, 1));
+    line-height: calc(0.8125rem * var(--roll-call-text-scale, 1));
     text-align: center;
     background: none;
   }
@@ -206,7 +206,7 @@
     padding-top: 0.125rem;
     border-radius: 50% 46% 52% 48% / 48% 52% 47% 51%;
     color: var(--roll-call-ink);
-    font: 400 1rem/1 var(--roll-call-font-display);
+    font: 400 calc(1rem * var(--roll-call-text-scale, 1))/1 var(--roll-call-font-display);
     background: var(--roll-call-cta);
     box-shadow:
       0 0.0625rem 0.125rem var(--roll-call-shadow),
@@ -223,17 +223,17 @@
     translate: -50% 0;
     z-index: -1;
     position: absolute;
-    top: -0.875rem;
+    top: calc(-0.875rem * var(--roll-call-text-scale, 1));
     left: 50%;
-    height: 1rem;
+    height: calc(1rem * var(--roll-call-text-scale, 1));
     padding: 0 0.5rem;
     border: 0.0625rem solid rgb(from var(--roll-call-secondary) r g b / 70%);
     border-bottom: none;
     border-radius: 0.25rem 0.25rem 0 0;
     color: var(--roll-call-secondary);
     font-weight: 700;
-    font-size: 0.625rem;
-    line-height: 0.9375rem;
+    font-size: calc(0.625rem * var(--roll-call-text-scale, 1));
+    line-height: calc(0.9375rem * var(--roll-call-text-scale, 1));
     text-transform: uppercase;
     letter-spacing: 0.1em;
     white-space: nowrap;
@@ -346,7 +346,7 @@
       left: -0.5rem;
       width: 2.125rem;
       height: 2.125rem;
-      font-size: 1.25rem;
+      font-size: calc(1.25rem * var(--roll-call-text-scale, 1));
     }
   }
 
@@ -388,6 +388,7 @@
     flex: none;
     flex-direction: column;
     order: -1;
+    z-index: 101;
     box-sizing: border-box;
     width: 9.25rem;
     margin-top: 0.625rem;

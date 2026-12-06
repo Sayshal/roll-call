@@ -81,14 +81,16 @@ export function orient(element, placement) {
  * @param {HTMLElement} element Dock element.
  * @param {{edge: string}} placement Stored placement.
  * @param {number} userScale Scale chosen by the user.
+ * @param {number} [maxFraction] Share of the edge the dock may take; 0 for all of it.
  * @returns {number} Length in unscaled pixels.
  */
-export function roomAlong(element, placement, userScale) {
+export function roomAlong(element, placement, userScale, maxFraction = 0) {
   const { edge } = placement;
   const vertical = element.dataset.orientation === 'vertical';
-  if (edge === 'float') return (vertical ? window.innerHeight : window.innerWidth) / userScale;
+  const share = maxFraction || 1;
+  if (edge === 'float') return ((vertical ? window.innerHeight : window.innerWidth) * share) / userScale;
   const area = freeArea(edge);
-  return ((vertical ? area.bottom - area.top : area.right - area.left) - 2 * EDGE_GAP) / userScale;
+  return (((vertical ? area.bottom - area.top : area.right - area.left) - 2 * EDGE_GAP) * share) / userScale;
 }
 
 /**
