@@ -1,6 +1,8 @@
 ## New Features
 
-- Hiding or showing a token now hides or shows its combatants in every combat. Combatants held by Hide Until Seen are skipped
-- New world setting Turn Start Marker (Always, On Hover, Never) draws a faded copy of the active token where it began its turn. Players only see it where they can see that spot
-- Shift-click Next Turn on the dock to end the active card. Shift-click Previous Turn to go back to the first member of the active card, or of the previous card
-- When the last combatant is removed from an encounter, the GM is asked whether to end it
+- New user setting Dock Text Size scales health labels, initiative and badges on dock cards. It applies on all of that user's devices. Names keep their size
+- New user settings Maximum Dock Length and Center Dock on Edge apply on all of that user's devices. Maximum Dock Length caps the share of its edge the dock takes. Cards past the limit scroll with the mouse wheel. Center Dock on Edge keeps an edge dock centered
+
+## Bug Fixes
+
+- With tucked cards and a long dock, the first visible card no longer covers the round and control panel once turns advance. The panel's buttons stay clickable
