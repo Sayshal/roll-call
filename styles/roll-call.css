@@ -289,3 +289,13 @@
     font-size: var(--font-size-10);
   }
 }
+
+@layer rc-shared-display {
+  body.hide-ui > :is(.rc-boss-bars, .rc-announce, .rc-vs, .rc-victory, .rc-particles):not([hidden]) {
+    display: block !important;
+  }
+
+  body.hide-ui > .rc-dock:not([hidden]) {
+    display: flex !important;
+  }
+}

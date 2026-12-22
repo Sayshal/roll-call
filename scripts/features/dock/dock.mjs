@@ -270,6 +270,7 @@ export class RollCallDock extends HandlebarsApplicationMixin(ApplicationV2) {
     const mutations = new MutationObserver(reposition);
     mutations.observe(document.getElementById('ui-left'), { childList: true, attributes: true, attributeFilter: ['style', 'class'] });
     mutations.observe(document.getElementById('interface'), { attributes: true, attributeFilter: ['style', 'class'] });
+    mutations.observe(document.body, { attributes: true, attributeFilter: ['class'] });
   }
 
   /**

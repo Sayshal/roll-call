@@ -147,7 +147,7 @@ export class TurnMarkers {
       const { token, mesh } = this;
       mesh.visible = TurnMarkers.#shows(token);
       mesh.alpha = look.opacity;
-      mesh.width = mesh.height = token.externalRadius * 3 * look.scale;
+      mesh.width = mesh.height = token.externalRadius * 3 * look.scale * TurnMarkers.#ringScale(token);
       const ring = TurnMarkers.#rings.get(this);
       if (ring) {
         ring.visible = mesh.visible;
@@ -159,6 +159,17 @@ export class TurnMarkers {
       this.position.set(x - token.x + look.x * size, y - token.y + look.y * size);
       TurnMarkers.#layer(this, look.under);
     };
+  }
+
+  /**
+   * How far a token's dynamic ring is scaled past its grid space, so the marker follows the ring.
+   * @param {Token} token The token.
+   * @returns {number} Scale; 1 without a dynamic ring.
+   */
+  static #ringScale(token) {
+    if (!token.hasDynamicRing) return 1;
+    const { scaleX, scaleY } = token.document.texture;
+    return Math.max(Math.abs(scaleX), Math.abs(scaleY));
   }
 
   /**

@@ -412,12 +412,12 @@ export class Initiative {
     return true;
   }
 
-  /** Roll every queued combatant, whispered to GMs. */
+  /** Roll every queued combatant in the GM's roll mode; Privacy whispers the ones it hides. */
   static #rollPending() {
     for (const [combat, combatants] of Initiative.#drain(Initiative.#pending))
       combat.rollInitiative(
         combatants.map((combatant) => combatant.id),
-        { messageMode: 'gm', skipDialog: true }
+        { skipDialog: true }
       );
   }
 

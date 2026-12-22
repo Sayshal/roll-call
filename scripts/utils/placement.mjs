@@ -12,7 +12,17 @@ const EDGE_GAP = 8;
  * @returns {number} Pixels.
  */
 export function sidebarLeft() {
-  return document.getElementById('sidebar')?.getBoundingClientRect().left ?? window.innerWidth;
+  return shownRect('sidebar')?.left ?? window.innerWidth;
+}
+
+/**
+ * Bounds of an interface element, or nothing while it is hidden, as another module's hidden UI leaves it.
+ * @param {string} id Element id.
+ * @returns {DOMRect|undefined} Bounds.
+ */
+function shownRect(id) {
+  const element = document.getElementById(id);
+  return element?.checkVisibility() ? element.getBoundingClientRect() : undefined;
 }
 
 /**
@@ -23,8 +33,8 @@ export function sidebarLeft() {
  */
 function freeArea(edge) {
   const column = document.getElementById('ui-left-column-1');
-  const controls = column?.getBoundingClientRect();
-  const hotbar = document.getElementById('hotbar')?.getBoundingClientRect();
+  const controls = shownRect('ui-left-column-1');
+  const hotbar = shownRect('hotbar');
   const left = edge === 'left';
   const below = left ? [...(column?.children ?? [])].filter((el) => el.id !== 'scene-controls' && el.offsetParent).map((el) => el.getBoundingClientRect().top) : [];
   const pills = left ? [...document.querySelectorAll('#scene-navigation-viewed, #scene-navigation-active')].map((el) => el.getBoundingClientRect().bottom) : [];
