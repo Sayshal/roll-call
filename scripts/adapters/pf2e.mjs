@@ -159,6 +159,16 @@ export const pf2eAdapter = {
   },
 
   /**
+   * Current and max hit points.
+   * @param {Actor} actor The combatant's actor.
+   * @returns {{value: number, max: number}|null} Hit points, or null when the actor has no max HP.
+   */
+  healthPool(actor) {
+    const hp = actor?.system.attributes?.hp;
+    return hp?.max ? { value: Math.clamp(hp.value, 0, hp.max), max: hp.max } : null;
+  },
+
+  /**
    * Temporary hit points as a 0..1 fraction of max.
    * @param {Actor} actor The combatant's actor.
    * @returns {number|null} Fraction, or null when the actor has none.

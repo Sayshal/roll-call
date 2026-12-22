@@ -18,6 +18,7 @@ export class RollCallSettings extends ApplicationV2 {
    * @type {object[]}
    */
   static #TABS = [
+    { id: 'privacy', icon: 'user-secret' },
     { id: 'dock', icon: 'swords' },
     { id: 'combatTab', icon: 'list-ol' },
     { id: 'initiative', icon: 'dice-d20' },
@@ -27,7 +28,6 @@ export class RollCallSettings extends ApplicationV2 {
     { id: 'canvas', icon: 'map' },
     { id: 'markers', icon: 'circle-notch' },
     { id: 'cover', icon: 'shield-halved' },
-    { id: 'privacy', icon: 'user-secret' },
     { id: 'focus', icon: 'eye-low-vision' }
   ];
 
@@ -38,6 +38,51 @@ export class RollCallSettings extends ApplicationV2 {
   static #SUBSETTINGS = {
     [MODULE.SETTINGS.BLOOD_COLOR]: [MODULE.SETTINGS.BLOOD_TYPE_COLORS]
   };
+
+  /**
+   * Settings shown only while another setting gives them an effect, each with its test.
+   * @type {Object<string, function(function(string): *): boolean>}
+   */
+  static #SHOWN_WHEN = (() => {
+    const K = MODULE.SETTINGS;
+    const mode = (get) => (get(K.INITIATIVE_ENABLED) ? get(K.INITIATIVE_MODE) : 'standard');
+    const standard = (get) => mode(get) === 'standard';
+    const notStandard = (get) => !standard(get);
+    const notSide = (get) => mode(get) !== 'side';
+    const bigMoments = (get) => get(K.BIG_MOMENTS_WHO) !== 'none';
+    const autoDefeat = (get) => get(K.AUTO_DEFEAT);
+    const stats = (get) => get(K.ENCOUNTER_STATS);
+    const healthCanvas = (get) => get(K.HEALTH_CANVAS) !== 'never';
+    return {
+      [K.FACE_OFF_ROLL]: notStandard,
+      [K.FACE_OFF_ROLLER]: notStandard,
+      [K.HIDDEN_PICK_CHANCE]: (get) => ['zipper', 'popcorn'].includes(mode(get)),
+      [K.INITIATIVE_AUTO_ROLL]: standard,
+      [K.INITIATIVE_CONFIRM]: standard,
+      [K.INITIATIVE_REVERSE]: (get) => standard(get) || (get(K.ENCOUNTER_ENABLED) && get(K.ROUND_EVENTS_ENABLED)),
+      [K.REMINDER_ON_DECK]: notSide,
+      [K.REMINDER_PAN]: notSide,
+      [K.TURN_EXPIRY]: (get) => get(K.TURN_DURATION) > 0,
+      [K.LEGENDARY_PROMPT]: (get) => get(K.DOCK_ENABLED),
+      [K.BIG_MOMENTS_ROLLS]: bigMoments,
+      [K.BIG_MOMENTS_ON_DEVICE]: bigMoments,
+      [K.SOUND_NAT20]: bigMoments,
+      [K.SOUND_NAT1]: bigMoments,
+      [K.BOSS_PICKER]: (get) => get(K.VS_SCREEN),
+      [K.AUTO_DEFEAT_THRESHOLD]: autoDefeat,
+      [K.AUTO_DEFEAT_NPC_ONLY]: autoDefeat,
+      [K.SOUND_VICTORY]: (get) => get(K.VICTORY_SCREEN),
+      [K.RECAP_CHAT_AWARDS]: stats,
+      [K.RECAP_SPOTLIGHTS]: stats,
+      [K.AWARD_XP]: stats,
+      [K.ROLL_BAR_EXPAND_DELAY]: (get) => get(K.ROLL_BAR_MINIMIZE) !== 'never',
+      [K.ROLL_BAR_SHOW_STATS]: (get) => get(K.ROLL_BAR_STATS).stats.length > 0,
+      [K.INITIATIVE_REQUEST_AUTO]: standard,
+      [K.TARGET_LINES_GM]: (get) => get(K.TARGET_LINES) !== 'never',
+      [K.HEALTH_TARGETS]: healthCanvas,
+      [K.HEALTH_SCALE]: healthCanvas
+    };
+  })();
 
   /** @type {Set<string>} Setting keys that do not apply to this world's system, filled at registration. */
   static hidden = new Set();
@@ -136,6 +181,7 @@ export class RollCallSettings extends ApplicationV2 {
   async _onRender(context, options) {
     await super._onRender(context, options);
     this.#wireSearch();
+    this.#showDependents();
     for (const picker of this.element.querySelectorAll('file-picker[name^="marker"]')) MarkerArt.addButton(picker);
     for (const picker of this.element.querySelectorAll('color-picker')) {
       const threshold = picker.closest('.rc-row')?.querySelector('input[type="number"]')?.value;
@@ -535,6 +581,16 @@ export class RollCallSettings extends ApplicationV2 {
     if (!changed.length) return;
     for (const tab of this.#tabs()) this.element.querySelector(`nav [data-tab="${tab.id}"]`)?.classList.toggle('is-off', tab.off);
     for (const body of this.element.querySelectorAll('.rc-feature-body')) body.inert = !game.settings.get(MODULE.ID, body.dataset.suite);
+    this.#showDependents();
+  }
+
+  /** Hide each setting that has no effect under the current value of the setting it depends on. */
+  #showDependents() {
+    const get = (key) => game.settings.get(MODULE.ID, key);
+    for (const [key, shown] of Object.entries(RollCallSettings.#SHOWN_WHEN)) {
+      const hidden = !shown(get);
+      for (const group of this.element.querySelectorAll(`[data-setting="${key}"]`)) (group.closest('.rc-sub') ?? group).hidden = hidden;
+    }
   }
 
   /** @inheritdoc */

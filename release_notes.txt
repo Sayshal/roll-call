@@ -1,14 +1,82 @@
+## Breaking Changes
+
+- Next Notice (Up Next Notice in 1.2.2) is now one world setting instead of each device's own choice
+- Removed settings, with no carry-over of saved values: Dock Minimal, Health Bars, Health Estimates on or off, Nudge on or off, Reminder Glow, the Combat Tracker Settings button and the six On Deck marker settings (marker, label, background, font and outline colors, image)
+- Settings now default off, and a world that never saved them loses these on upgrade: Add Tokens to Combat, Schedule Round Events, Add Lair Turns, Group Initiative, Target Icons and Summon Lines. Saved values are kept
+- The Up Next marker moved into the Turn Markers suite and was rebuilt. Its 1.2.2 marker, badge, colors and image settings are gone
+
 ## New Features
 
-- Any banner or notice can be clicked to dismiss it
-- New per-device setting Up Next Notice, off by default, shows a small notice when a player's turn is next. It replaces the on-deck banner
-- Players now get the settings gear in the dock
+- Big Moments: Natural 20s and natural 1s show a random cartoon during a running combat, with its own sounds or the sound you pick. Rolls of the same kind that land together share one cartoon listing every roller. Whose Rolls and Which Rolls pick what sets them off, and Show Natural 20 and 1 Effects to Me lets each player turn them off
+- Blood: Blood color per creature type, per token in Token Config, and a base color for the rest
+- Blood: Optional trails behind bleeding creatures, and a Blood Cleanup choice of permanent, gone after the encounter, or fading after a few rounds
+- Blood: Wounded creatures leave pools underfoot and sprays away from the attacker, shaped by the kind of hit. Critical hits splatter harder, walls stop blood, and a Clear Blood button wipes the scene
+- Boss Bar: A large health bar for the boss that last acted or was hurt. It shows exact health, an estimate or nothing, as Privacy allows each viewer, and Show Boss Bar to Me lets each player hide it
+- Boss Bar: Defeating a boss plays an outro with its portrait, name, particles and an optional sound, for players viewing the encounter's scene
+- Bosses: Mark as Boss and Unmark as Boss in an enemy's menu, and Pick Bosses at Start to choose them when combat begins. Bosses get a large card on the Versus screen and their own turn marker
+- Canvas: Damage Numbers can filter the system's floating damage and healing by Privacy, or replace them with Roll Call's own. Players see "Hit" or "Healed" where exact health is hidden
+- Canvas: Footprints mark the path the active token walked this turn, cleared when the turn ends. Flying, swimming, burrowing, climbing, jumping, falling and teleporting leave none
+- Canvas: Target Lines draw from the active combatant to its targets, on hover or always, in the player's color. Show GM Target Lines lets players see the GM's
+- Combat Tab: Damage Log view lists damage, healing and defeats by round, masked for players
+- Combat Tab: Roll Call's tracker can replace the sidebar combat tab. Rows show health, and a group's arrow button shows or hides its members. The GM can double-click an initiative to edit it and request a roll from a row's portrait. A GM-only drawer per row shows defences, saves, traits, legendary actions and spells, with Damage and Heal buttons. Search filters the list, and the GM sees a chip with the encounter's difficulty
+- Cover: Automatic Cover works out cover from walls, creatures in the way and Cover Obstacle regions, and applies the system's cover to attacks and saves on dnd5e and pf2e. The roll window shows the cover and lets the roller change it, the GM is told in chat when they do, and Show Tested Lines draws the lines behind it
+- Cover: The actor flag `roll-call.ignoresCover` ignores all but total cover
+- Dock: Movement Used shows how far the active combatant has moved this turn, with a button to undo the move
+- Encounter: Defeated NPCs can stay, leave the dock, or be hidden everywhere until revived. Auto-defeat gains a threshold and an NPCs-only switch
+- Encounter: Down Notice, Massive Damage Notice and Gain Exhaustion when Downed for player characters
+- Encounter: Encounter Recap posts a card with the awards you choose when combat ends. The full recap opens in its own window, with each character's damage dealt and taken, kills and turn times. Award Experience adds an Award XP button that opens the system's award window on dnd5e
+- Encounter: Lock HUD Combat Toggle stops the Token HUD removing combatants once combat starts
+- Encounter: Victory Screen shows the party's cards with health bars, confetti and an optional sound when the party wins. With enemies still standing, the GM is asked whether the party won
+- General: Every feature now sits in a suite with its own master switch. A suite that is off adds nothing to the game
+- General: New API calls `requestRoll`, `contestedRoll` and `cover.getCover`, with hooks for health changes, defeats, rolled and finished requests, and revealed names
+- General: New adapters for pf2e and sf2e. On a system without an adapter, health falls back to the system's primary token attribute when no tracked resource is picked
+- General: The settings panel has a search field and new tabs for the new suites, with Privacy first. It hides settings that have no effect under another setting's current value
+- Initiative: Check Initiative Before Combat opens Begin Encounter when combatants are unrolled. It lists who still has to roll, and its one button reads Roll Rest and Start, then Start once everyone has rolled
+- Initiative: Order Before Combat sorts dock cards and combat tab rows before the start by unrolled first, join order or initiative. It replaces Freeze Order
+- Initiative: Reroll Every Round rerolls everyone at the start of each round
+- Initiative: Side, Zipper and Popcorn initiative modes. A face-off between one party member and one enemy decides which side goes first, and each side can be named. In Side, each side acts together. In Zipper, whoever just acted picks who goes next from the other side. In Popcorn, whoever just acted picks who goes next, and the last to act picks who opens the next round. Hidden Combatant Chance may swap a player's pick for a hidden creature on the same side. Turns can't be rewound in these modes, and auto-roll, reverse order, initiative requests and Begin Encounter apply only to Standard
+- Introductions: Introduce NPCs shows a card with portrait and real name at the start of a creature's first turn, then keeps the name known. Who to Introduce picks bosses, hidden creatures once revealed or all unknown creatures, and the menu gains Introduce, Cancel Introduction, Reveal Name and Hide Name
+- Privacy: Death Save Roll Mode sets the roll mode of every death save, Recovery Check Roll Mode on pf2e
+- Privacy: Masked names now also apply to the system's own chat cards
+- Privacy: Show Health Labels On picks player characters, Friendly, Neutral or Hostile tokens for health labels, which show only during a running combat
+- Roll Bar: @Request links in journals and chat post a request card. Replace System Roll Requests makes the system's own request links and item card save and check buttons do the same
+- Roll Bar: A bar of the party's tokens, and scene tokens by disposition, with stats from data paths you choose. It docks to an edge, shrinks to its request button and stands upright
+- Roll Bar: Contests between two sides, with Grapple, Shove, Escape and Hide presets. The loser's condition is applied, with an Undo
+- Roll Bar: Request Death Saves Automatically, Request Initiative Automatically, Fast-Forward Requested Rolls, Grouped Actors Roll Once and a Request Notification Sound
+- Roll Bar: Request cards track each roll, mark passes and failures, and allow rerolls with keep higher or keep lower. Roll NPCs and Roll All roll the rest, rolls can be grabbed from chat, and save damage can be applied with an Undo
+- Roll Bar: The Request Rolls window picks tokens, rolls, DC, roll mode and flavor, remembers your last choices, and saves a request as a macro
+- Turn Markers: Marker art of Roll Call's own, picked per player character, friendly, neutral, hostile and boss, with a ring around bosses. Any image or video works too, including JB2A and the Sequencer database
+- Turn Markers: Marker size, opacity, layer, offset, animation speed, reverse, and hiding when defeated, while moving or after the first move, with per-token overrides in Token Config when the token's marker is Custom
+- Turn Markers: Players get a marker each, falling back to the Players marker
+- Turn Markers: Ten animations for the marker
+- Turn Markers: Up Next marks the next combatant with a floor glow and outlined text, or your own image or video, optionally for its owners only
+- Turn markers scale with a token's dynamic ring
+- Turns: Legendary Action Reminder pulses the legendary action pips on the dock after each turn. The pips sit above the name banner, and owners click them to spend one or right-click to restore one
+- Turns: Open NPC Sheet on Its Turn, Clear Targets on Turn End and Turn Dividers in Chat
+- Turns: Your Turn, Next, Start Encounter and New Round sounds
 
 ## Bug Fixes
 
-- The dock's side tally no longer counts hidden combatants
+- Dice So Nice plays its sound for auto-rolled NPC initiative
+- Dock cards update as soon as an actor's ownership changes
+- Hide Until Seen combatants are revealed when another token moves into view of them
+- The dock, banners, boss bar, Versus and Victory screens and effects stay visible with Monk's Common Display Hide UI, and the dock finds its place again when the interface is hidden or shown
+- The round events table border shows on the core combat tracker
 
 ## Changes
 
-- The turn reminder banner now stays up longer
-- Turn reminders now go only to the online player whose assigned character is up. If no online player has it as their assigned character, every owner gets them
+- Changed default: Auto-Roll NPC Initiative follows the GM's roll mode. Privacy still whispers the NPCs whose initiative it hides
+- Changed default: Dock cards show portraits instead of token art, hide initiative, center on their edge and tuck when crowded
+- Changed default: Enemy initiative rolls post as GM-only rolls
+- Changed default: Health Wording (Health Buckets in 1.2.2) has nine graded labels, colored from deep red to green
+- Changed default: Next Notice is on
+- Changed default: Privacy Rules hide hostile initiative from players, and the effects of Friendly and Neutral combatants
+- Dock: A control card replaces the toolbar, with the round, the clocks and the turn buttons, and the rest of the tools on hover. Drag the dock from any empty spot, and double-click the control card to rotate a floating dock. A stacked card shows the stack's combined health, long Blade names shrink to fit and then end in an ellipsis, and Dock Font Size also scales card names over a wider range
+- Encounter: The Versus screen was rebuilt as fanned cards for both sides, with bosses on large cards and their minions underneath
+- Focus Mode: Hidden areas are picked on a map, extra selectors go one per line, and Switch Sidebar to Chat and Offer to Close Open Sheets run when combat starts. Players opt out for themselves instead of per device. 1.2.2 choices carry over
+- Masked Name takes any text with `{actor.name}` and `{token.name}`. The 1.2.2 choice carries over
+- Round Events: Every event is now a turn card, and firing one posts a line in chat. Add Lair Turns adds the lair turn at once, as a Lair Action card with the creature's art
+- Settings save as you change them. Closing the panel warns when a change needs a reload
+- Sounds ship as ogg and the release CSS is minified
+- Summon Lines ring the summons on the summoner's turn and chain them to it on hover. Players never see an NPC's
+- Turns: Banners are now dealt cards. Up Next slides in at the side, and Who Goes Next shows a row of small cards

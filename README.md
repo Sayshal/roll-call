@@ -2,7 +2,7 @@
 
 Keep your eyes on the fight.
 
-Roll Call puts initiative front and center with a customizable combat dock, clear turn reminders, and a pile of tools to keep combat moving. Give your players a better view of the action and yourself a little less to juggle.
+Roll Call puts initiative front and center with a customizable combat dock, a smarter combat tab, roll requests, and a pile of tools to keep combat moving. Give your players a better view of the action and yourself a little less to juggle.
 
 ![The Roll Call combat dock](https://wiki.3deathsaves.com/roll-call/hero.png)
 
@@ -18,29 +18,37 @@ Roll Call puts initiative front and center with a customizable combat dock, clea
 
 ## What You Get
 
-**A combat dock.** Keep the turn order on the canvas, where everyone can see it. Snap the dock to a screen edge or drag it wherever it fits, with the GM's turn controls close at hand.
-
-**Pick your style.** Go with the arched portraits of Codex or the angled panels of Blade. Everyone can choose the look they prefer.
+**A combat dock.** Keep the turn order on the canvas, where everyone can see it. Snap the dock to a screen edge or drag it wherever it fits, with the GM's turn controls close at hand. Go with the arched portraits of Codex or the angled panels of Blade.
 
 ![Blade dock](https://wiki.3deathsaves.com/roll-call/dock-blade.png)
 
 **Group your combatants.** Keep a squad, a group of enemies, or a summoner and their summons together on one card. It flips to whoever's acting, and Shift-clicking End Turn wraps up the whole stack.
 
-**Make turns hard to miss.** Turn banners, screen glows, token camera jumps, and an Up Next marker help everyone keep track of who's up, who's next, and whether they should probably stop checking their inventory.
+**A better combat tab.** Swap the sidebar tracker for one with health and status on every row, a GM drawer with defences, saves and spells, search and filters, and a damage log by round.
+
+**Roll requests in one place.** The Roll Bar keeps the party one click away. Ask for saves, checks and skills, and collect every result on a single chat card with pass and fail marks, rerolls, contests like Grapple and Shove, and save damage you can apply and undo.
+
+![Request card](https://wiki.3deathsaves.com/roll-call/request-card.png)
+
+**Make turns hard to miss.** Turn banners, an Up Next notice, sounds and a turn clock help everyone keep track of who's up, who's next, and whether they should probably stop checking their inventory.
 
 ![Turn banner](https://wiki.3deathsaves.com/roll-call/turn-banner.png)
 
-**Keep secrets secret.** Decide what players can see for each token disposition. Mask names, fade portraits, and show health as labels like Bloodied instead of giving away exact numbers.
+**Keep secrets secret.** Decide what players can see for each token disposition. Mask names, show health as labels like Bloodied, and introduce an NPC by name with a card when its moment comes.
 
 ![Player view with privacy](https://wiki.3deathsaves.com/roll-call/privacy.png)
 
-**Plan for more than initiative.** Schedule reminders and extra turns for specific rounds, ranges like `3, 5, 6-8`, or a `1d4` roll. Lair actions and other hidden turns are right at home here, too.
+**Shake up the turn order.** Play by initiative, by side, zipper-style or popcorn-style, reroll every round, and schedule extra turns and lair actions for the rounds you pick.
 
-**Give combat an entrance.** Start a fight with a VS screen that lines up both sides in turn order. Because sometimes initiative deserves a little drama.
+**Give combat an entrance and an exit.** Start a fight with a Versus screen that deals out both sides, with bosses on big cards. Track the boss on a big health bar, celebrate natural 20s, and end with a Victory screen and a recap full of awards.
 
-![VS screen](https://wiki.3deathsaves.com/roll-call/vs-screen.png)
+![Versus screen](https://wiki.3deathsaves.com/roll-call/vs-screen.png)
 
-**One settings panel, fewer rabbit holes.** Everything lives in a tabbed panel, with GM options kept away from players and each player able to manage their own preferences.
+**Paint the battlefield.** Automatic cover, custom turn marker art, target and summon lines, footprints, damage numbers and blood that stays where it lands.
+
+![Turn markers](https://wiki.3deathsaves.com/roll-call/turn-markers.png)
+
+**Only what you want.** Every feature sits in a suite you can switch off, all in one searchable settings panel. Players only see their own settings.
 
 ![Settings panel](https://wiki.3deathsaves.com/roll-call/settings.png)
 
@@ -48,21 +56,25 @@ Roll Call puts initiative front and center with a customizable combat dock, clea
 
 ## Also Included
 
-- **Turn clock.** Give turns a time limit, with an optional nudge or automatic end when the clock runs out.
 - **Nudge.** Remind a player it's their turn with a sound, banner, and whisper. No need to call their name three times.
-- **Initiative tools.** Auto-roll NPCs, hold the order until combat starts, reverse turn order, or share initiative across a group.
+- **Legendary actions.** Track and spend legendary actions straight from the dock card.
+- **Turn helpers.** Open an NPC's sheet on its turn, clear targets when a turn ends, and post turn dividers in chat.
+- **Death rules.** Down notices, massive damage alerts and exhaustion when a character drops.
 - **Bulk add.** Throw every token of a chosen disposition into combat in one click.
-- **Legendary actions.** Track and spend legendary actions straight from the combat card.
-- **Focus mode.** Hide selected interface elements from players during combat.
+- **Focus mode.** Hide selected interface areas from players during combat.
 - **Hide until seen.** Keep NPCs out of sight until a player spots their token.
+
+---
+
+## Works With
+
+Roll Call runs on any system, with built-in support for D&D 5e, Pathfinder 2e and Starfinder 2e. It plays nicely with Dice So Nice, Monk's Common Display, JB2A and Sequencer, and its cover works alongside Midi-QOL. See [Compatibility](https://wiki.3deathsaves.com/roll-call/compatibility/) for the details.
 
 ---
 
 ## For the Tinkerers
 
-Building something that works with Roll Call? The public API is available at `ROLLCALL.api` or through `game.modules.get('roll-call').api`.
-
-Roll Call works with any system using Foundry's tracked resources, includes a built-in D&D 5e adapter, and lets you register adapters for other systems.
+Building something that works with Roll Call? The public API is available at `ROLLCALL.api` or through `game.modules.get('roll-call').api`. Request rolls, run contests, ask for cover, and register adapters for other systems.
 
 ```javascript
 Hooks.once('rollCall.registerAdapters', (api) => {
@@ -72,7 +84,7 @@ Hooks.once('rollCall.registerAdapters', (api) => {
 });
 ```
 
-See the [Wiki](https://wiki.3deathsaves.com/roll-call/) for the full API reference.
+See the [API page](https://wiki.3deathsaves.com/roll-call/api/) for the full reference.
 
 ---
 

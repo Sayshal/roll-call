@@ -535,6 +535,16 @@ export const dnd5eAdapter = {
   },
 
   /**
+   * Current and effective max hit points.
+   * @param {Actor} actor The combatant's actor.
+   * @returns {{value: number, max: number}|null} Hit points, or null when the actor has no max HP.
+   */
+  healthPool(actor) {
+    const hp = actor?.system.attributes?.hp;
+    return hp?.effectiveMax ? { value: Math.clamp(hp.value, 0, hp.effectiveMax), max: hp.effectiveMax } : null;
+  },
+
+  /**
    * Temporary hit points as a 0..1 fraction of effective max.
    * @param {Actor} actor The combatant's actor.
    * @returns {number|null} Fraction, or null when the actor has none.
@@ -625,6 +635,17 @@ export const dnd5eAdapter = {
   legendaryActions(actor) {
     const legact = actor?.system.resources?.legact;
     return legact?.max ? { value: legact.value, max: legact.max } : null;
+  },
+
+  /**
+   * Spend legendary actions, or restore them with a negative count.
+   * @param {Actor} actor The actor.
+   * @param {number} count Actions to spend.
+   * @returns {Promise<Actor>} The update.
+   */
+  spendLegendary(actor, count) {
+    const { spent, max } = actor.system.resources.legact;
+    return actor.update({ 'system.resources.legact.spent': Math.clamp(spent + count, 0, max) });
   },
 
   /**

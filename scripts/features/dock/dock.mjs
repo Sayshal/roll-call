@@ -112,6 +112,7 @@ export class RollCallDock extends HandlebarsApplicationMixin(ApplicationV2) {
       rollNPC: RollCallDock.#onCombatControl,
       settings: RollCallDock.#onSettings,
       showVs: RollCallDock.#onShowVs,
+      spendLegendary: RollCallDock.#onSpendLegendary,
       startCombat: RollCallDock.#onCombatControl
     }
   };
@@ -229,7 +230,7 @@ export class RollCallDock extends HandlebarsApplicationMixin(ApplicationV2) {
     Hooks.on(MODULE.HOOKS.NAME_SHOWN, (shown) => dock.#renderCards((combatant) => combatant === shown));
     Hooks.on(
       'updateActor',
-      (actor, changes) => ['name', 'img', 'system'].some((key) => key in changes) && dock.#renderCards((combatant) => combatant.actor === actor || combatant.token?.baseActor === actor)
+      (actor, changes) => ['name', 'img', 'system', 'ownership'].some((key) => key in changes) && dock.#renderCards((combatant) => combatant.actor === actor || combatant.token?.baseActor === actor)
     );
     onConditionChange((actor) => dock.#renderCards((combatant) => combatant.actor === actor));
     Hooks.on('updateToken', (token, changes) => this.#TOKEN_KEYS.some((key) => key in changes) && dock.#renderCards((combatant) => combatant.token === token));
@@ -237,6 +238,7 @@ export class RollCallDock extends HandlebarsApplicationMixin(ApplicationV2) {
     Hooks.on('hoverToken', (token, hovered) => dock.#markHover(token, hovered));
     RollCallDock.#patchBorder();
     onSettingChange(this.#PLACEMENT_KEYS, () => dock.rendered && dock.#reposition());
+    onSettingChange([MODULE.SETTINGS.DOCK_TEXT_SCALE], () => dock.rendered && dock.#fitNames());
     onSettingChange(this.#SETTING_KEYS, refresh);
     const reposition = foundry.utils.debounce(() => dock.rendered && dock.#reposition(), 250);
     RollCallDock.#watchLayout(reposition);
@@ -603,10 +605,21 @@ export class RollCallDock extends HandlebarsApplicationMixin(ApplicationV2) {
     });
     this.element.addEventListener('dragover', (event) => event.target.closest('.rc-card') && event.preventDefault());
     this.element.addEventListener('drop', (event) => this.#onDropCard(event));
+    this.element.addEventListener(
+      'contextmenu',
+      (event) => {
+        const pips = event.target.closest('.rc-legendary');
+        if (!pips) return;
+        event.preventDefault();
+        event.stopPropagation();
+        getAdapter().spendLegendary(combatantFor(pips).actor, -1);
+      },
+      { capture: true }
+    );
     this.element.addEventListener('dblclick', (event) => {
       if (event.target.closest('.rc-hilt-body, .rc-colophon-face') && !event.target.closest('button')) this.#rotateFloating();
       const card = event.target.closest('.rc-card-body');
-      if (card) activateCombatant(event, card);
+      if (card && !event.target.closest('.rc-legendary')) activateCombatant(event, card);
     });
     const entries = rollCallContextOptions((combatant) => this.#stackOf(combatant));
     const ContextMenu = foundry.applications.ux.ContextMenu.implementation;
@@ -623,15 +636,21 @@ export class RollCallDock extends HandlebarsApplicationMixin(ApplicationV2) {
     return [...this.#stacks.values()].find((stack) => stack.includes(combatant));
   }
 
-  /** Shrink a Codex card name that overflows, down to 70% of its size. */
+  /** Shrink a card name that overflows, down to 70% of its size; a Blade name still too wide ends in an ellipsis. */
   #fitNames() {
     const range = document.createRange();
-    for (const name of this.element.querySelectorAll('.rc-codex .rc-name')) {
+    const overflows = (name) =>
+      name.closest('.rc-blade')
+        ? name.scrollWidth > name.clientWidth || name.scrollHeight - name.clientHeight > parseFloat(getComputedStyle(name).fontSize) / 2
+        : range.getBoundingClientRect().width > name.clientWidth;
+    for (const name of this.element.querySelectorAll('.rc-codex .rc-name, .rc-blade .rc-name')) {
       name.style.fontSize = '';
+      name.classList.remove('is-clipped');
       let size = parseFloat(getComputedStyle(name).fontSize);
       const min = size * 0.7;
       range.selectNodeContents(name);
-      while (range.getBoundingClientRect().width > name.clientWidth && size > min) name.style.fontSize = `${(size -= 0.5)}px`;
+      while (overflows(name) && size > min) name.style.fontSize = `${(size -= 0.5)}px`;
+      if (name.closest('.rc-blade')) name.classList.toggle('is-clipped', name.scrollWidth > name.clientWidth);
     }
   }
 
@@ -898,6 +917,16 @@ export class RollCallDock extends HandlebarsApplicationMixin(ApplicationV2) {
    */
   static #onPan(_event, target) {
     panToCombatant(combatantFor(target));
+  }
+
+  /**
+   * Spend one of the card's legendary actions; right-click restores one.
+   * @this {RollCallDock}
+   * @param {PointerEvent} _event The click event.
+   * @param {HTMLElement} target The pips.
+   */
+  static #onSpendLegendary(_event, target) {
+    getAdapter().spendLegendary(combatantFor(target).actor, 1);
   }
 
   /**

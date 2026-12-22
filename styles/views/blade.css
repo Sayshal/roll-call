@@ -133,9 +133,20 @@
     display: -webkit-box;
     overflow: hidden;
     color: var(--roll-call-fg-bright);
-    font: 400 1.1875rem/0.9 var(--roll-call-font-display);
+    font: 400 calc(1.1875rem * var(--roll-call-text-scale))/0.9 var(--roll-call-font-display);
     text-transform: uppercase;
     letter-spacing: 0.02em;
+
+    &.is-clipped {
+      display: block;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+  }
+
+  .rc-legendary {
+    bottom: calc(100% - 1.375rem);
+    left: 0.625rem;
   }
 
   .rc-hp {
@@ -260,7 +271,7 @@
 
       .rc-name {
         color: var(--roll-call-title);
-        font-size: 1.5625rem;
+        font-size: calc(1.5625rem * var(--roll-call-text-scale));
       }
     }
 
@@ -451,7 +462,7 @@
         }
 
         .rc-name {
-          font-size: 1.3125rem;
+          font-size: calc(1.3125rem * var(--roll-call-text-scale));
         }
       }
 

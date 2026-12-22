@@ -4,7 +4,7 @@ import { combatantArt, doneButton, healthBar, stackGroupKey, wordTier } from '..
 import { averageTurn, formatClock } from '../../utils/clock.mjs';
 import { controlsCombatant, initiativeMode } from '../../utils/combat.mjs';
 import { initiativeRolling } from '../../utils/dice.mjs';
-import { healthEstimate } from '../../utils/health.mjs';
+import { estimateFor } from '../../utils/health.mjs';
 import { canNudge } from '../../utils/nudge.mjs';
 import { canSee, displayName } from '../../utils/privacy.mjs';
 import { eventWhen, reachedCount, upcomingEvents, upNext } from '../../utils/round-events.mjs';
@@ -88,8 +88,9 @@ export function prepareCard(combat, members, view) {
   const { active, acted, onDeck } = turnState(combat, combatant, indexes);
   const mode = initiativeMode();
   const initiative = mode === 'standard' && canSee(game.user, combatant, 'initiative') ? adapter.initiativeLabel(combatant) : null;
-  const health = canSee(game.user, combatant, 'health') ? adapter.healthFraction(combatant.actor) : null;
-  const bucket = canSee(game.user, combatant, 'estimate') ? healthEstimate(combatant.actor) : null;
+  const fraction = members.length > 1 ? stackHealth(members, adapter) : adapter.healthFraction(combatant.actor);
+  const health = canSee(game.user, combatant, 'health') ? fraction : null;
+  const bucket = canSee(game.user, combatant, 'estimate') && fraction != null ? estimateFor(fraction) : null;
   const average = isGM ? averageTurn(combat, combatant.id) : null;
   const movement = active && combatant.isOwner ? movementReadout(combatant, adapter) : null;
   const name = displayName(game.user, combatant, { numbered: members.length === 1 || !adapter.groupKey(combatant) });
@@ -111,7 +112,7 @@ export function prepareCard(combat, members, view) {
     rolled: initiative != null,
     canDrag: isGM && mode === 'standard' && !isFrozen(combat) && Number.isNumeric(combatant.initiative),
     group: group === name ? null : group,
-    health: healthBar(health, { temp: adapter.tempFraction(combatant.actor), color: bucket?.color }),
+    health: healthBar(health, { temp: members.length > 1 ? null : adapter.tempFraction(combatant.actor), color: bucket?.color }),
     estimate: health == null && bucket ? { label: bucket.label, tier: wordTier(bucket.threshold), color: bucket.color } : null,
     disposition: foundry.utils.Color.from(combatant.token?.object?.getDispositionColor() ?? CONFIG.Canvas.dispositionColors.INACTIVE).css,
     effects: canSee(game.user, combatant, 'effects') ? effectIcons(combatant) : [],
@@ -254,6 +255,18 @@ function prepareStack(combat, members, face, indexes) {
     defeated: adapter.isDefeated(member)
   }));
   return { count: grouped ? members.length : null, minis, before: folded(listed.slice(0, start)), after: folded(listed.slice(end)) };
+}
+
+/**
+ * A stack's combined health: total current over total max of its members.
+ * @param {Combatant[]} members The stack's combatants.
+ * @param {object} adapter The system adapter.
+ * @returns {number|null} Fraction, or null when no member has health.
+ */
+function stackHealth(members, adapter) {
+  const pools = members.map((member) => adapter.healthPool(member.actor)).filter(Boolean);
+  const max = pools.reduce((sum, pool) => sum + pool.max, 0);
+  return max ? pools.reduce((sum, pool) => sum + pool.value, 0) / max : null;
 }
 
 /**

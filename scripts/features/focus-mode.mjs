@@ -32,7 +32,7 @@ const CORE_IDS = new Set([
   'context-menu'
 ]);
 
-/** Hides GM-chosen interface areas for players while a started combat runs on the scene they are viewing. */
+/** Hides GM-chosen interface areas for players while the active combat is started. */
 export class FocusMode {
   /** @type {boolean} Whether focus is applied on this client. */
   static #active = false;

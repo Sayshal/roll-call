@@ -74,6 +74,10 @@
         margin: 0 -1.25rem;
         padding: 0.125rem 1rem;
 
+        .rc-legendary {
+          right: 1.625rem;
+        }
+
         &::before,
         &::after {
           clip-path: polygon(0 0, 100% 0, 94% 50%, 100% 100%, 0 100%, 6% 50%);
@@ -95,7 +99,7 @@
 
       .rc-name {
         color: var(--roll-call-ink);
-        font: 400 1rem/1.25rem var(--roll-call-font-display);
+        font: 400 calc(1rem * var(--roll-call-text-scale))/calc(1.25rem * var(--roll-call-text-scale)) var(--roll-call-font-display);
         text-transform: uppercase;
         letter-spacing: 0.06em;
       }
@@ -256,7 +260,14 @@
     }
   }
 
+  .rc-legendary {
+    right: 0.375rem;
+    bottom: calc(100% - 0.1875rem);
+    left: auto;
+  }
+
   .rc-plate {
+    position: relative;
     width: 100%;
     text-align: center;
   }
@@ -265,7 +276,7 @@
     overflow: hidden;
     color: var(--roll-call-fg-bright);
     font-weight: 700;
-    font-size: var(--font-size-12);
+    font-size: calc(var(--font-size-12) * var(--roll-call-text-scale));
     line-height: 0.875rem;
     text-overflow: ellipsis;
     white-space: nowrap;

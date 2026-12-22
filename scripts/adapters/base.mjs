@@ -61,6 +61,16 @@ export const baseAdapter = {
   },
 
   /**
+   * Current and max health from its health resource.
+   * @param {Actor} actor The combatant's actor.
+   * @returns {{value: number, max: number}|null} Health, or null when the resource is not a bar.
+   */
+  healthPool(actor) {
+    const resource = healthResource(actor);
+    return resource?.max ? { value: Math.clamp(resource.value, 0, resource.max), max: resource.max } : null;
+  },
+
+  /**
    * Temporary health as a 0..1 fraction of max, drawn over the health bar.
    * @param {Actor} _actor The combatant's actor.
    * @returns {number|null} Fraction, or null when the system has no temporary health.
@@ -244,6 +254,13 @@ export const baseAdapter = {
   legendaryActions(_actor) {
     return null;
   },
+
+  /**
+   * Spend legendary actions, or restore them with a negative count.
+   * @param {Actor} _actor The actor.
+   * @param {number} _count Actions to spend.
+   */
+  spendLegendary(_actor, _count) {},
 
   /**
    * Initiative count at which a creature takes lair actions.

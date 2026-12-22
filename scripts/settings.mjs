@@ -249,7 +249,7 @@ function settingsTable(adapter) {
         STORED.user
       ],
       [K.DOCK_SCALE, range(1, 0.5, 1.5, 0.05), USER],
-      [K.DOCK_TEXT_SCALE, range(1, 0.75, 1.5, 0.05), USER],
+      [K.DOCK_TEXT_SCALE, range(1, 0.25, 4, 0.05), USER],
       [K.DOCK_MAX_LENGTH, range(100, 10, 100, 5, { integer: true }), USER],
       [K.DOCK_CENTERED, toggle(true), USER],
       [K.DOCK_TUCK, select('crowded', { off: 'ROLLCALL.Settings.DockTuck.Off', crowded: 'ROLLCALL.Settings.DockTuck.Crowded', always: 'ROLLCALL.Settings.DockTuck.Always' }), CLIENT],
@@ -285,8 +285,8 @@ function settingsTable(adapter) {
         K.PRIVACY_RULES,
         new SchemaField(
           {
-            friendly: privacyRuleField('TOKEN.DISPOSITION.FRIENDLY', { name: true, health: 'exact', initiative: true, effects: true }),
-            neutral: privacyRuleField('TOKEN.DISPOSITION.NEUTRAL', { name: true, health: 'estimate', initiative: true, effects: true }),
+            friendly: privacyRuleField('TOKEN.DISPOSITION.FRIENDLY', { name: true, health: 'exact', initiative: true, effects: false }),
+            neutral: privacyRuleField('TOKEN.DISPOSITION.NEUTRAL', { name: true, health: 'estimate', initiative: true, effects: false }),
             hostile: privacyRuleField('TOKEN.DISPOSITION.HOSTILE', { name: false, health: 'estimate', initiative: false, effects: false }),
             secret: privacyRuleField('TOKEN.DISPOSITION.SECRET', { name: false, health: 'hidden', initiative: false, effects: false })
           },
@@ -311,24 +311,28 @@ function settingsTable(adapter) {
             }),
             {
               initial: [
-                { label: 'ROLLCALL.Health.Bucket.Down', threshold: 0 },
-                { label: 'ROLLCALL.Health.Bucket.Critical', threshold: 25 },
-                { label: 'ROLLCALL.Health.Bucket.Bloodied', threshold: 50 },
-                { label: 'ROLLCALL.Health.Bucket.Injured', threshold: 99 },
-                { label: 'ROLLCALL.Health.Bucket.Unharmed', threshold: 100 }
+                { label: 'ROLLCALL.Health.Bucket.Down', threshold: 0, color: '#6e0d0d' },
+                { label: 'ROLLCALL.Health.Bucket.NearDeath', threshold: 10, color: '#a3201c' },
+                { label: 'ROLLCALL.Health.Bucket.Critical', threshold: 25, color: '#cc4425' },
+                { label: 'ROLLCALL.Health.Bucket.Battered', threshold: 40, color: '#dd7429' },
+                { label: 'ROLLCALL.Health.Bucket.Bloodied', threshold: 50, color: '#e0a02e' },
+                { label: 'ROLLCALL.Health.Bucket.Wounded', threshold: 65, color: '#d4c234' },
+                { label: 'ROLLCALL.Health.Bucket.Bruised', threshold: 80, color: '#a9c23a' },
+                { label: 'ROLLCALL.Health.Bucket.Scratched', threshold: 99, color: '#79b83f' },
+                { label: 'ROLLCALL.Health.Bucket.Unharmed', threshold: 100, color: '#3fa34d' }
               ]
             }
           )
         })
       ],
-      [K.HEALTH_CANVAS, displayMode('never')],
+      [K.HEALTH_CANVAS, displayMode('hover')],
       [K.HEALTH_TARGETS, several(['friendly', 'neutral', 'hostile'], choicesOf(K.HEALTH_TARGETS, ['players', 'friendly', 'neutral', 'hostile']))],
       [K.HEALTH_SCALE, range(1, 0.5, 3, 0.05), USER]
     ],
     reminders: [
       [K.REMINDERS_ENABLED, toggle(true), RELOAD],
       [K.REMINDER_BANNER, toggle(true)],
-      [K.REMINDER_ON_DECK, toggle()],
+      [K.REMINDER_ON_DECK, toggle(true)],
       [K.REMINDER_PAN, toggle(), CLIENT],
       [K.SELECT_ACTIVE_TOKEN, toggle(true), CLIENT],
       [K.LEGENDARY_PROMPT, toggle()],
