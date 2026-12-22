@@ -1,0 +1,13 @@
+<div class="rc-art rc-scroll standard-form">
+  {{#each groups}}
+    <h4 class="rc-group-header">{{localize label}}</h4>
+    <div class="rc-art-grid">
+      {{#each items}}
+        <button type="button" data-action="choose" data-src="{{src}}" data-tooltip aria-label="{{name}}"
+          {{#if active}}aria-pressed="true" {{/if}}>
+          <img src="{{thumb}}" alt="" loading="lazy">
+        </button>
+      {{/each}}
+    </div>
+  {{/each}}
+</div>

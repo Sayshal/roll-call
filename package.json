@@ -10,6 +10,7 @@
   "license": "MIT",
   "scripts": {
     "setup": "node dev/tools/setup-links.mjs",
+    "art": "node dev/tools/make-art.mjs",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",

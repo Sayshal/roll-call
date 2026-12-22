@@ -1,18 +1,49 @@
-{{#*inline "rcVsTile"}}
-  <div class="rc-vs-tile {{#unless img}}is-unknown{{/unless}}" style="--rc-vs-i: {{index}}">
-    <div class="rc-vs-art" {{#if img}}style="background-image: url('{{img}}')" {{/if}}>{{#unless img}}?{{/unless}}</div>
-    <div class="rc-vs-name">{{name}}{{#if (gt count 1)}} <span class="rc-vs-count">×{{count}}</span>{{/if}}</div>
-    {{#if (ne initiative null)}}
-      <div class="rc-vs-init">{{initiative}}</div>
-    {{/if}}
+{{#*inline "rcVsCard"}}
+  <div class="rc-vs-card {{#if card.hidden}}is-hidden{{/if}}"
+    style="--rc-vs-i: {{card.index}}; --rc-vs-k: {{position}}">
+    <div class="rc-vs-flip">
+      <div class="rc-vs-face is-back rc-lattice"><i class="fa-solid fa-dice-d20" aria-hidden="true"></i></div>
+      <div class="rc-vs-face is-front">
+        {{#if card.more}}
+          <div class="rc-vs-art is-unknown is-more rc-lattice">+{{card.more}}</div>
+        {{else if card.img}}
+          <div class="rc-vs-art" style="background-image: url(&quot;{{card.img}}&quot;)"></div>
+        {{else}}
+          <div class="rc-vs-art is-unknown rc-lattice">?</div>
+        {{/if}}
+        <div class="rc-vs-badges">
+          {{#if (ne card.initiative null)}}<span class="rc-vs-init">{{card.initiative}}</span>{{/if}}
+          {{#if (gt card.count 1)}}<span class="rc-vs-count">×{{card.count}}</span>{{/if}}
+        </div>
+        <div class="rc-vs-body">
+          <div class="rc-vs-name">{{#if card.hidden}}<i class="fa-solid fa-eye-slash"
+                aria-label="{{localize "ROLLCALL.Tab.Hidden"}}"></i> {{/if}}{{card.name}}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+{{/inline}}
+{{#*inline "rcVsSide"}}
+  <div class="rc-vs-side is-{{side.side}} {{#if side.bosses}}has-boss{{/if}} {{#unless side.rows}}is-alone{{/unless}}"
+    style="--rc-vs-total: {{side.total}}; --rc-vs-bosses: {{side.bosses.length}}; --rc-vs-rows: {{side.rows.length}}; --rc-vs-size: {{side.size}}">
+    <div class="rc-vs-head"><span class="rc-vs-rule"></span><span class="rc-vs-title">{{side.name}}</span><span
+        class="rc-vs-rule is-right"></span></div>
+    <div class="rc-vs-cards">
+      {{#if side.bosses}}
+        <div class="rc-vs-bosses {{#if (eq side.bosses.length 1)}}is-wide{{/if}}">
+          {{#each side.bosses}}{{> rcVsCard card=this position=0}}{{/each}}
+        </div>
+      {{/if}}
+      {{#each side.rows}}
+        <div class="rc-vs-hand" style="--rc-vs-n: {{this.length}}">
+          {{#each this}}{{> rcVsCard card=this position=@index}}{{/each}}
+        </div>
+      {{/each}}
+    </div>
   </div>
 {{/inline}}
 <div class="rc-vs-screen" data-action="dismiss">
-  <div class="rc-vs-side is-allies">
-    {{#each allies}}{{> rcVsTile index=@index}}{{/each}}
-  </div>
-  <div class="rc-vs-mark">VS</div>
-  <div class="rc-vs-side is-enemies">
-    {{#each enemies}}{{> rcVsTile index=@index}}{{/each}}
-  </div>
+  {{> rcVsSide side=sides.[0]}}
+  <div class="rc-vs-mark">{{localize "ROLLCALL.Contest.Vs"}}</div>
+  {{> rcVsSide side=sides.[1]}}
 </div>

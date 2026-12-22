@@ -1,0 +1,64 @@
+<div class="rc-recap-body">
+  <header class="rc-recap-hero">
+    <div>
+      <strong class="rc-recap-hero-title">{{localize title}}</strong>
+      <span class="rc-recap-meta">{{meta}}</span>
+    </div>
+    {{#if xp}}
+      <div class="rc-recap-hero-xp">
+        <div><strong>{{xp.total}}</strong><span class="rc-recap-meta">{{xp.split}}</span></div>
+        {{#if xp.canAward}}<button type="button" class="rc-recap-award rc-btn-primary" data-action="award"><i
+              class="fa-solid fa-star" aria-hidden="true"></i> {{localize "ROLLCALL.Recap.AwardXP"}}</button>{{/if}}
+      </div>
+    {{/if}}
+  </header>
+  {{#if spotlights.length}}
+    <ul class="rc-recap-spotlights">
+      {{#each spotlights}}
+        <li data-tooltip-html="{{tooltip}}">
+          <span class="rc-sec rc-recap-sec"><i class="fa-solid {{icon}}"
+              aria-hidden="true"></i>{{localize label}}</span>
+          <span class="rc-recap-spot-imgs">{{#each holders}}<img class="rc-portrait" src="{{img}}"
+                alt="" />{{/each}}</span>
+          <strong class="rc-recap-spot-name">{{names}}</strong>
+          {{#if value}}<strong class="rc-recap-spot-value">{{value}}</strong>{{/if}}
+        </li>
+      {{/each}}
+    </ul>
+  {{/if}}
+  <table class="rc-recap-table">
+    <thead>
+      <tr>
+        <th>{{localize "ROLLCALL.Recap.Player"}}</th>
+        {{#each columns}}
+          <th>{{localize label}}</th>
+        {{/each}}
+      </tr>
+    </thead>
+    <tbody>
+      {{#each players}}
+        <tr>
+          <th scope="row"><img class="rc-portrait" src="{{img}}" alt="" /><span>{{name}}</span></th>
+          {{#each cells}}
+            <td><span class="rc-recap-cell{{#if lead}} is-lead{{/if}}{{#if zero}} is-zero{{/if}}" tabindex="0"
+                data-tooltip-html="{{ranking}}">{{text}}</span></td>
+          {{/each}}
+        </tr>
+      {{/each}}
+    </tbody>
+  </table>
+  <span class="rc-sec rc-recap-sec rc-recap-rule">{{localize "ROLLCALL.Recap.Achievements"}}</span>
+  <ul class="rc-recap-achievements">
+    {{#each achievements}}
+      <li class="{{#unless earned}}is-unearned{{/unless}}" tabindex="0" data-tooltip-html="{{tooltip}}">
+        <i class="fa-solid {{icon}}" aria-hidden="true"></i>
+        <strong>{{localize label}}</strong>
+        {{#if earned}}
+          <span class="rc-recap-holder"><span>{{names}}</span>{{#if value}}<b>{{value}}</b>{{/if}}</span>
+        {{else}}
+          <span class="rc-recap-meta">{{localize "ROLLCALL.Recap.NotEarned"}}</span>
+        {{/if}}
+      </li>
+    {{/each}}
+  </ul>
+</div>

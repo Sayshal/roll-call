@@ -1,0 +1,39 @@
+<nav class="combat-controls rc-tab-footer rc-footer" data-tooltip-direction="UP">
+  {{#if hasCombat}}
+    {{#if isGM}}
+      {{#if combat.round}}
+        {{#unless variant}}
+          <button type="button" class="inline-control combat-control icon fa-solid fa-backward-step rc-btn rc-btn-icon"
+            data-action="previousRound" data-tooltip aria-label="{{localize "COMBAT.RoundPrev"}}"></button>
+          <button type="button" class="inline-control combat-control icon fa-solid fa-arrow-left rc-btn rc-btn-icon"
+            data-action="previousTurn" data-tooltip aria-label="{{localize "COMBAT.TurnPrev"}}"></button>
+        {{/unless}}
+        <button type="button" class="combat-control combat-control-lg rc-btn-danger" data-action="endCombat"><i
+            class="fa-solid fa-xmark" inert></i><span>{{localize "COMBAT.End"}}</span></button>
+        <button type="button" class="inline-control combat-control icon fa-solid fa-arrow-right rc-btn rc-btn-icon"
+          data-action="nextTurn" data-tooltip aria-label="{{localize "COMBAT.TurnNext"}}"></button>
+        {{#unless variant}}<button type="button"
+            class="inline-control combat-control icon fa-solid fa-forward-step rc-btn rc-btn-icon"
+            data-action="nextRound" data-tooltip aria-label="{{localize "COMBAT.RoundNext"}}"></button>{{/unless}}
+      {{else}}
+        <button type="button" class="combat-control combat-control-lg rc-btn-primary" data-action="startCombat"><i
+            class="fa-solid fa-swords" inert></i><span>{{localize "COMBAT.Begin"}}</span></button>
+      {{/if}}
+    {{else if sideDone}}
+      <button type="button" class="combat-control-lg rc-btn-primary" data-action="sideDone"
+        data-done-id="{{sideDone.id}}" aria-pressed="{{sideDone.done}}"><i
+          class="{{#if sideDone.done}}fa-solid fa-square-check{{else}}fa-regular fa-square{{/if}}"
+          inert></i><span>{{localize "ROLLCALL.Dock.Done"}}</span></button>
+    {{else if control}}
+      {{#unless variant}}<button type="button"
+          class="inline-control combat-control icon fa-solid fa-arrow-left rc-btn rc-btn-icon"
+          data-action="previousTurn" data-tooltip aria-label="{{localize "COMBAT.TurnPrev"}}"></button>{{/unless}}
+      <button type="button" class="combat-control combat-control-lg rc-btn-primary" data-action="nextTurn"><i
+          class="fa-solid fa-check"
+          inert></i><span>{{#if variant}}{{localize "ROLLCALL.Dock.Done"}}{{else}}{{localize "COMBAT.TurnEnd"}}{{/if}}</span></button>
+      {{#unless variant}}<button type="button"
+          class="inline-control combat-control icon fa-solid fa-arrow-right rc-btn rc-btn-icon" data-action="nextTurn"
+          data-tooltip aria-label="{{localize "COMBAT.TurnNext"}}"></button>{{/unless}}
+    {{/if}}
+  {{/if}}
+</nav>

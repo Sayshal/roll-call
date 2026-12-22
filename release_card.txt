@@ -1,9 +1,16 @@
+## Breaking Changes
+
+- Several 1.2.2 settings are gone, and features that were on by default are now off unless a world saved them
+- The Up Next marker moved into the new Turn Markers suite and was rebuilt
+
 ## New Features
 
-- Any banner or notice can be clicked to dismiss it
-- New per-device setting Up Next Notice, off by default, shows a small notice when a player's turn is next. It replaces the on-deck banner
-- Players now get the settings gear in the dock
+- Every feature sits in a suite with its own master switch, and the settings panel has search
+- A Roll Bar with roll request cards, contests and save damage, plus a Combat Tab that replaces the sidebar tracker
+- Automatic cover, blood splatter, damage numbers, footprints, target lines and custom turn marker art
+- Boss health bars, boss outros, NPC introductions, natural 20 and 1 effects and a Victory screen with an encounter recap
+- New initiative modes (Side, Zipper and Popcorn) and adapters for pf2e and sf2e
 
 ## Bug Fixes
 
-- 1 bugs squashed
+- 5 bugs squashed

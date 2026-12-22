@@ -1,4 +1,6 @@
 import { MODULE } from '../constants.mjs';
+import { addTokenTool } from '../utils/core-actions.mjs';
+import { suiteEnabled } from '../utils/settings.mjs';
 
 const { DialogV2 } = foundry.applications.api;
 
@@ -6,43 +8,33 @@ const { DialogV2 } = foundry.applications.api;
 export class BulkAdd {
   /** Add the scene control button when the feature is enabled. */
   static register() {
-    if (!game.settings.get(MODULE.ID, MODULE.SETTINGS.BULK_ADD_ENABLED)) return;
-    Hooks.on('getSceneControlButtons', BulkAdd.#addTool);
+    if (!suiteEnabled(MODULE.SUITES.BULK_ADD)) return;
+    addTokenTool('rollCallBulkAdd', 'ROLLCALL.BulkAdd.Title', 'fa-solid fa-people-group', BulkAdd.#prompt);
   }
 
-  /**
-   * Add the button to the token controls.
-   * @param {object} controls Scene controls keyed by name.
-   */
-  static #addTool(controls) {
-    if (!game.user.isGM || !controls.tokens || !game.settings.get(MODULE.ID, MODULE.SETTINGS.BULK_ADD_ENABLED)) return;
-    controls.tokens.tools.rollCallBulkAdd = {
-      name: 'rollCallBulkAdd',
-      order: Object.keys(controls.tokens.tools).length + 1,
-      title: 'ROLLCALL.BulkAdd.Title',
-      icon: 'fa-solid fa-people-group',
-      button: true,
-      onChange: BulkAdd.#prompt
-    };
-  }
-
-  /** Ask which tokens to add, then add them. */
+  /** Ask which dispositions to add, then add every token of them on the scene. */
   static async #prompt() {
-    const { FRIENDLY, NEUTRAL, HOSTILE } = CONST.TOKEN_DISPOSITIONS;
-    const choice = await DialogV2.wait({
+    const { createCheckboxInput, createFormGroup } = foundry.applications.fields;
+    const dispositions = ['HOSTILE', 'NEUTRAL', 'FRIENDLY'];
+    const groups = dispositions.map((key) => createFormGroup({ label: `TOKEN.DISPOSITION.${key}`, localize: true, input: createCheckboxInput({ name: key, value: key === 'HOSTILE' }) }).outerHTML);
+    const chosen = await DialogV2.wait({
       window: { title: 'ROLLCALL.BulkAdd.Title', icon: 'fa-solid fa-people-group' },
       classes: ['roll-call'],
-      content: `<p>${_loc('ROLLCALL.BulkAdd.Hint')}</p>`,
+      content: `<p>${_loc('ROLLCALL.BulkAdd.Hint')}</p>${groups.join('')}`,
       buttons: [
-        { action: 'hostile', label: 'TOKEN.DISPOSITION.HOSTILE', icon: 'fa-solid fa-skull', callback: () => (token) => token.disposition === HOSTILE },
-        { action: 'neutral', label: 'TOKEN.DISPOSITION.NEUTRAL', icon: 'fa-solid fa-circle-half-stroke', callback: () => (token) => token.disposition === NEUTRAL },
-        { action: 'friendly', label: 'TOKEN.DISPOSITION.FRIENDLY', icon: 'fa-solid fa-handshake', callback: () => (token) => token.disposition === FRIENDLY },
-        { action: 'visible', label: 'ROLLCALL.BulkAdd.Visible', icon: 'fa-solid fa-eye', callback: () => (token) => !token.hidden }
+        {
+          action: 'add',
+          label: 'ATLAS.Common.Add',
+          icon: 'fa-solid fa-plus',
+          class: 'rc-btn-primary',
+          default: true,
+          callback: (_event, button) => dispositions.filter((key) => button.form.elements[key].checked).map((key) => CONST.TOKEN_DISPOSITIONS[key])
+        }
       ],
       rejectClose: false
     });
-    if (!choice) return;
-    const tokens = canvas.scene.tokens.filter((token) => token.actor && !token.inCombat && choice(token));
+    if (!chosen?.length) return;
+    const tokens = canvas.scene.tokens.filter((token) => token.actor && !token.inCombat && chosen.includes(token.disposition));
     if (tokens.length) await TokenDocument.implementation.createCombatants(tokens);
     else ui.notifications.info('ROLLCALL.BulkAdd.None', { localize: true });
   }

@@ -1,0 +1,40 @@
+<div>
+  <div class="rc-bar rc-panel{{#unless entries.length}} is-empty{{/unless}}">
+    <span class="rc-bar-handle" data-tooltip="ROLLCALL.RollBar.Move"><i class="fa-solid fa-grip-vertical"
+        aria-hidden="true"></i></span>
+    <span class="rc-bar-lead">
+      {{#if showStats}}
+        <span class="rc-bar-labels">{{#each labels}}<span class="rc-bar-cell" data-tooltip="{{label}}"
+              aria-label="{{label}}"><i class="{{icon}}" aria-hidden="true"></i></span>{{/each}}</span>
+      {{/if}}
+      <span class="rc-bar-tools">
+        <button type="button" class="rc-bar-tool rc-btn rc-btn-icon" data-action="requestRoll"
+          data-tooltip="ROLLCALL.RollBar.RequestRoll" aria-label="{{localize 'ROLLCALL.RollBar.RequestRoll'}}"><i
+            class="fa-solid fa-dice-d20" aria-hidden="true"></i></button>
+        <button type="button" class="rc-bar-tool rc-bar-extra rc-btn rc-btn-icon" data-action="settings"
+          data-tooltip="ROLLCALL.RollBar.Settings" aria-label="{{localize 'ROLLCALL.RollBar.Settings'}}"><i
+            class="fa-solid fa-gear" aria-hidden="true"></i></button>
+      </span>
+    </span>
+    <div>
+      <ol class="rc-bar-entries">
+        {{#each entries}}
+          <li class="rc-bar-entry {{#if selected}}is-selected{{/if}} {{#if groupStart}}is-group-start{{/if}}"
+            {{#if groupColor}}style="--rc-group: {{groupColor}}" {{/if}} data-token-id="{{id}}"
+            data-tooltip-html="{{tooltip}}" data-tooltip-class="roll-call rc-bar-tooltip" tabindex="0"
+            aria-label="{{name}}">
+            {{#if @root.showStats}}
+              <span class="rc-bar-stats">{{#each cells}}<span
+                    class="rc-bar-cell {{#if low}}is-low{{/if}}">{{value}}</span>{{/each}}</span>
+            {{/if}}
+            <span class="rc-bar-portrait">
+              <img class="rc-portrait" src="{{img}}" alt="" />
+            </span>
+            <span class="rc-bar-health {{#if tier}}is-{{tier}}{{/if}}"
+              style="--rc-bar-health: {{#if (ne health null)}}{{health}}{{else}}0{{/if}}%"></span>
+          </li>
+        {{/each}}
+      </ol>
+    </div>
+  </div>
+</div>

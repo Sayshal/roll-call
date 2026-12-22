@@ -1,5 +1,17 @@
 .rc-view-codex {
+  --roll-call-codex-sheen: linear-gradient(100deg, color-mix(in oklab, var(--roll-call-accent) 70%, rgb(from var(--roll-call-shadow) r g b / 100%)) 0%, var(--roll-call-accent) 100%);
+
   gap: 0.625rem;
+
+  .rc-codex,
+  .rc-codex-colophon {
+    display: flex;
+    position: relative;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 0.625rem;
+  }
 
   .rc-codex {
     --roll-call-codex-h: 9rem;
@@ -8,23 +20,132 @@
     --roll-call-tuck-y: calc(var(--roll-call-codex-h) * -0.7);
 
     isolation: isolate;
-    display: flex;
-    position: relative;
-    flex: none;
-    flex-direction: column;
-    align-items: center;
-    margin-top: 0.625rem;
     transition: opacity var(--roll-call-dur) var(--roll-call-ease-out);
 
     &.is-ondeck {
       --roll-call-codex-h: 9.75rem;
       --roll-call-codex-w: 6.5rem;
 
-      margin-top: calc(1rem * var(--roll-call-text-scale, 1));
+      margin-top: calc(1rem * var(--roll-call-text-scale));
+
+      .rc-codex-frame {
+        background: linear-gradient(160deg, var(--roll-call-secondary), rgb(from var(--roll-call-secondary) r g b / 45%));
+      }
     }
 
     &.is-acted {
       opacity: 0.72;
+    }
+
+    &:is(:hover, .is-hovered) .rc-codex-frame {
+      translate: 0 -0.1875rem;
+      outline: 0.125rem solid var(--roll-call-accent);
+    }
+
+    &:not(.is-active, :hover, :focus-within) .rc-codex-drawer {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    &.is-active {
+      --roll-call-codex-h: 11.75rem;
+      --roll-call-codex-w: 7.75rem;
+
+      margin: 0 0.375rem;
+
+      .rc-codex-frame {
+        padding: 0.1875rem;
+        background: var(--roll-call-codex-sheen);
+        box-shadow:
+          0 0 0 0.0625rem var(--roll-call-accent),
+          0 0.375rem 1.125rem var(--roll-call-shadow),
+          0 0 1.5rem 0.125rem var(--roll-call-glow);
+      }
+
+      .rc-codex-face {
+        gap: 0.3125rem;
+        padding: 0.5rem;
+      }
+
+      .rc-plate {
+        isolation: isolate;
+        position: relative;
+        width: calc(100% + 2.5rem);
+        margin: 0 -1.25rem;
+        padding: 0.125rem 1rem;
+
+        .rc-legendary {
+          right: 1.625rem;
+        }
+
+        &::before,
+        &::after {
+          clip-path: polygon(0 0, 100% 0, 94% 50%, 100% 100%, 0 100%, 6% 50%);
+          z-index: -1;
+          position: absolute;
+          content: '';
+        }
+
+        &::before {
+          inset: 0;
+          background: var(--roll-call-ink);
+        }
+
+        &::after {
+          inset: 0.125rem 0.25rem;
+          background: var(--roll-call-codex-sheen);
+        }
+      }
+
+      .rc-name {
+        color: var(--roll-call-ink);
+        font: 400 calc(1rem * var(--roll-call-text-scale))/calc(1.25rem * var(--roll-call-text-scale)) var(--roll-call-font-display);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+      }
+
+      .rc-group {
+        color: color-mix(in oklab, var(--roll-call-ink) 80%, transparent);
+        font-weight: 700;
+      }
+
+      .rc-hp {
+        height: 0.375rem;
+      }
+
+      .rc-init {
+        top: 0.25rem;
+        left: -0.5rem;
+        width: 2.125rem;
+        height: 2.125rem;
+        font-size: calc(1.25rem * var(--roll-call-text-scale));
+      }
+    }
+
+    &.is-defeated {
+      opacity: 0.8;
+
+      .rc-codex-window {
+        filter: grayscale(0.85) brightness(0.7);
+      }
+
+      .rc-name {
+        color: var(--roll-call-fg-2);
+        text-decoration: line-through 0.125rem var(--roll-call-danger);
+      }
+    }
+
+    &.is-hidden {
+      .rc-codex-frame {
+        padding: 0.0625rem;
+        border: 0.0625rem dashed var(--roll-call-fg-2);
+        background: none;
+        box-shadow: none;
+      }
+
+      .rc-codex-face {
+        opacity: 0.55;
+      }
     }
   }
 
@@ -36,17 +157,10 @@
   }
 
   .rc-divider {
-    display: flex;
-    flex: none;
-    justify-content: center;
-    align-items: center;
     align-self: center;
     padding: 0.5rem 0.375rem;
-    border: 0.0625rem dashed var(--roll-call-accent);
     border-radius: 0.375rem;
-    color: var(--roll-call-title);
     font: 400 1.125rem/1 var(--roll-call-font-display);
-    background: var(--roll-call-seg-bg);
   }
 
   .rc-stack {
@@ -59,7 +173,6 @@
   .rc-codex-frame {
     isolation: isolate;
     position: relative;
-    box-sizing: border-box;
     width: var(--roll-call-codex-w);
     height: var(--roll-call-codex-h);
     padding: 0.125rem;
@@ -67,15 +180,11 @@
     background: linear-gradient(160deg, var(--roll-call-border-hi), var(--roll-call-border));
     box-shadow:
       0 0.125rem 0.375rem var(--roll-call-shadow),
-      0 0 0 0.0625rem rgb(0 0 0 / 35%);
+      0 0 0 0.0625rem rgb(from var(--roll-call-shadow) r g b / 35%);
     transition:
       width var(--roll-call-dur) var(--roll-call-ease-out),
       height var(--roll-call-dur) var(--roll-call-ease-out),
       translate var(--roll-call-dur-fast) var(--roll-call-ease-out);
-  }
-
-  .rc-codex:hover .rc-codex-frame {
-    translate: 0 -0.125rem;
   }
 
   .rc-codex-face {
@@ -84,7 +193,6 @@
     position: relative;
     flex-direction: column;
     align-items: center;
-    box-sizing: border-box;
     height: 100%;
     padding: 0.375rem;
     border-radius: calc(var(--roll-call-codex-w) / 2 - 0.125rem) calc(var(--roll-call-codex-w) / 2 - 0.125rem) 0.25rem 0.25rem;
@@ -93,6 +201,13 @@
     box-shadow:
       inset 0 0 0 0.1875rem var(--roll-call-bg-elev),
       inset 0 0 0 0.25rem var(--roll-call-border);
+
+    &.rc-colophon-face {
+      display: block;
+      padding: 0;
+      overflow: hidden;
+      cursor: grab;
+    }
   }
 
   .rc-codex-gem {
@@ -111,7 +226,6 @@
   .rc-codex-window {
     position: relative;
     flex: 1;
-    box-sizing: border-box;
     width: 100%;
     min-height: 0;
     border: 0.125rem solid var(--roll-call-bg);
@@ -127,37 +241,33 @@
     top: 50%;
     left: 50%;
     color: var(--roll-call-fg);
-    font-size: 1.25rem;
+    font-size: var(--font-size-20);
   }
 
   .rc-codex-strike {
-    position: absolute;
-    top: 50%;
-    left: -20%;
-    width: 140%;
-    height: 0.1875rem;
-    background: var(--roll-call-danger);
     box-shadow: 0 0 0.5rem var(--roll-call-danger);
     transform: rotate(-48deg);
   }
 
   .rc-effects {
-    gap: 0.125rem;
-    display: flex;
-    position: absolute;
     bottom: 0.25rem;
     left: 0.25rem;
-    flex-wrap: wrap;
     width: 70%;
 
     img {
       width: 0.875rem;
       height: 0.875rem;
-      border: none;
     }
   }
 
+  .rc-legendary {
+    right: 0.375rem;
+    bottom: calc(100% - 0.1875rem);
+    left: auto;
+  }
+
   .rc-plate {
+    position: relative;
     width: 100%;
     text-align: center;
   }
@@ -166,7 +276,7 @@
     overflow: hidden;
     color: var(--roll-call-fg-bright);
     font-weight: 700;
-    font-size: 0.75rem;
+    font-size: calc(var(--font-size-12) * var(--roll-call-text-scale));
     line-height: 0.875rem;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -176,21 +286,15 @@
     position: relative;
     flex: none;
     width: 100%;
-    height: 0.3125rem;
     border-radius: 0.1875rem;
     overflow: hidden;
-    background: var(--roll-call-hp-track);
-  }
 
-  .rc-hp-estimate {
-    height: auto;
-    overflow: visible;
-    font-style: italic;
-    font-weight: 500;
-    font-size: calc(0.6875rem * var(--roll-call-text-scale, 1));
-    line-height: calc(0.8125rem * var(--roll-call-text-scale, 1));
-    text-align: center;
-    background: none;
+    &.rc-hp-estimate {
+      overflow: visible;
+      line-height: calc(0.875rem * var(--roll-call-text-scale));
+      text-align: center;
+      background: none;
+    }
   }
 
   .rc-init {
@@ -200,17 +304,16 @@
     position: absolute;
     top: 0.25rem;
     left: -0.375rem;
-    box-sizing: border-box;
     width: 1.625rem;
     height: 1.625rem;
     padding-top: 0.125rem;
     border-radius: 50% 46% 52% 48% / 48% 52% 47% 51%;
     color: var(--roll-call-ink);
-    font: 400 calc(1rem * var(--roll-call-text-scale, 1))/1 var(--roll-call-font-display);
-    background: var(--roll-call-cta);
+    font: 400 calc(1rem * var(--roll-call-text-scale))/1 var(--roll-call-font-display);
+    background: var(--roll-call-accent);
     box-shadow:
       0 0.0625rem 0.125rem var(--roll-call-shadow),
-      inset 0 0 0 0.125rem rgb(0 0 0 / 25%);
+      inset 0 0 0 0.125rem rgb(from var(--roll-call-shadow) r g b / 25%);
     transform: rotate(-6deg);
 
     &.is-unrolled {
@@ -223,32 +326,32 @@
     translate: -50% 0;
     z-index: -1;
     position: absolute;
-    top: calc(-0.875rem * var(--roll-call-text-scale, 1));
+    top: calc(-0.875rem * var(--roll-call-text-scale));
     left: 50%;
-    height: calc(1rem * var(--roll-call-text-scale, 1));
+    height: calc(1rem * var(--roll-call-text-scale));
     padding: 0 0.5rem;
     border: 0.0625rem solid rgb(from var(--roll-call-secondary) r g b / 70%);
     border-bottom: none;
     border-radius: 0.25rem 0.25rem 0 0;
     color: var(--roll-call-secondary);
     font-weight: 700;
-    font-size: calc(0.625rem * var(--roll-call-text-scale, 1));
-    line-height: calc(0.9375rem * var(--roll-call-text-scale, 1));
+    font-size: calc(0.625rem * var(--roll-call-text-scale));
+    line-height: calc(0.9375rem * var(--roll-call-text-scale));
     text-transform: uppercase;
     letter-spacing: 0.1em;
     white-space: nowrap;
     background: var(--roll-call-bg);
   }
 
-  /* Drawer: the active card always shows its actions, other cards on hover */
   .rc-codex-drawer {
     gap: 0.125rem;
     display: flex;
     z-index: -1;
     position: relative;
     justify-content: center;
+    align-self: center;
     min-width: calc(var(--roll-call-codex-w) - 0.75rem);
-    margin-top: -0.125rem;
+    margin: -0.125rem -1rem 0;
     padding: 0.3125rem 0.375rem 0.25rem;
     border: 0.0625rem solid var(--roll-call-border);
     border-top: none;
@@ -256,29 +359,51 @@
     background: var(--roll-call-seg-bg);
     box-shadow: 0 0.25rem 0.625rem var(--roll-call-shadow);
     transition: opacity var(--roll-call-dur-fast) var(--roll-call-ease-out);
-  }
 
-  .rc-codex:not(.is-active, :hover, :focus-within) .rc-codex-drawer {
-    opacity: 0;
-    pointer-events: none;
+    :is(.rc-seg-label, .rc-seg-short) {
+      display: none;
+    }
+
+    &.rc-colophon-primary {
+      z-index: auto;
+      width: calc(var(--roll-call-codex-w) - 0.75rem);
+
+      .rc-seg {
+        flex: 1;
+        width: auto;
+      }
+
+      .rc-seg-cta {
+        flex: 2.4;
+        color: var(--roll-call-ink);
+        font-weight: 700;
+        font-size: var(--font-size-10);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        background: var(--roll-call-accent);
+
+        > span {
+          gap: 0.25rem;
+          display: flex;
+          align-items: center;
+        }
+
+        .rc-seg-short {
+          display: inline;
+        }
+      }
+    }
   }
 
   .rc-seg {
+    --button-size: 1.625rem;
+
     place-items: center;
     display: grid;
-    width: 1.625rem;
-    height: 1.625rem;
-    padding: 0;
-    border: 0;
+    width: var(--button-size);
     border-radius: 0.3125rem;
-    color: var(--roll-call-fg-2);
-    font-size: 0.8125rem;
-    cursor: pointer;
+    font-size: var(--font-size-13);
     background: transparent;
-    box-shadow: none;
-    transition:
-      background var(--roll-call-dur-fast),
-      color var(--roll-call-dur-fast);
 
     &:hover {
       color: var(--roll-call-accent);
@@ -286,225 +411,98 @@
     }
 
     &:focus-visible {
-      outline: 0.125rem solid var(--roll-call-accent);
       outline-offset: 0.0625rem;
     }
   }
 
-  .rc-seg-label {
-    display: none;
-  }
-
-  /* Active, on deck, defeated and hidden */
-  .rc-codex.is-active {
+  .rc-codex-colophon {
     --roll-call-codex-h: 11.75rem;
     --roll-call-codex-w: 7.75rem;
 
-    margin: 0 0.375rem;
-
-    .rc-codex-frame {
-      padding: 0.1875rem;
-      background: var(--roll-call-cta);
-      box-shadow:
-        0 0 0 0.0625rem var(--roll-call-accent),
-        0 0.375rem 1.125rem var(--roll-call-shadow),
-        0 0 1.5rem 0.125rem var(--roll-call-glow);
-    }
-
-    .rc-codex-face {
-      gap: 0.3125rem;
-      padding: 0.5rem;
-    }
-
-    .rc-plate {
-      clip-path: polygon(0 0, 100% 0, 95% 50%, 100% 100%, 0 100%, 5% 50%);
-      box-sizing: border-box;
-      width: calc(100% + 1.75rem);
-      margin: 0 -0.875rem;
-      padding: 0 0.75rem;
-      background: var(--roll-call-cta);
-    }
-
-    .rc-name {
-      color: var(--roll-call-ink);
-      font: 400 1rem/1.25rem var(--roll-call-font-display);
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-    }
-
-    .rc-group {
-      color: color-mix(in oklab, var(--roll-call-ink) 80%, transparent);
-      font-weight: 700;
-    }
-
-    .rc-hp {
-      height: 0.375rem;
-    }
-
-    .rc-init {
-      top: 0.25rem;
-      left: -0.5rem;
-      width: 2.125rem;
-      height: 2.125rem;
-      font-size: calc(1.25rem * var(--roll-call-text-scale, 1));
-    }
-  }
-
-  .rc-codex.is-ondeck .rc-codex-frame {
-    background: linear-gradient(160deg, var(--roll-call-secondary), rgb(from var(--roll-call-secondary) r g b / 45%));
-  }
-
-  .rc-codex.is-defeated {
-    opacity: 0.8;
-
-    .rc-codex-window {
-      filter: grayscale(0.85) brightness(0.7);
-    }
-
-    .rc-name {
-      color: var(--roll-call-fg-2);
-      text-decoration: line-through 0.125rem var(--roll-call-danger);
-    }
-  }
-
-  .rc-codex.is-hidden {
-    .rc-codex-frame {
-      padding: 0.0625rem;
-      border: 0.0625rem dashed var(--roll-call-fg-2);
-      background: none;
-      box-shadow: none;
-    }
-
-    .rc-codex-face {
-      opacity: 0.55;
-    }
-  }
-
-  /* Colophon: round, clocks and GM controls */
-  .rc-codex-colophon {
-    gap: 0.375rem;
-    display: flex;
-    position: relative;
-    flex: none;
-    flex-direction: column;
-    order: -1;
     z-index: 101;
-    box-sizing: border-box;
-    width: 9.25rem;
-    margin-top: 0.625rem;
-    padding: 0.5rem;
-    border: 0.0625rem solid var(--roll-call-border);
-    border-radius: 0.5rem;
-    background: linear-gradient(160deg, var(--roll-call-bg-elev), var(--roll-call-bg));
-    box-shadow:
-      inset 0 0 0 0.1875rem var(--roll-call-bg),
-      inset 0 0 0 0.25rem var(--roll-call-border),
-      0 0.125rem 0.375rem var(--roll-call-shadow);
+    order: -1;
+
+    .rc-codex-frame {
+      z-index: 1;
+    }
+
+    &:is(:hover, :focus-within) .rc-codex-frame {
+      outline: 0.125rem solid var(--roll-call-accent);
+    }
   }
 
-  .rc-codex-head {
-    gap: 0.375rem;
-    display: flex;
-    align-items: baseline;
-    padding: 0.125rem 0.25rem 0;
-  }
+  .rc-colophon-stack {
+    gap: 0.125rem;
+    inset: 0.75rem 0 0;
+    position: absolute;
+    justify-content: center;
 
-  .rc-codex-label {
-    color: var(--roll-call-fg-2);
-    font-weight: 700;
-    font-size: 0.625rem;
-    text-transform: uppercase;
-    letter-spacing: 0.14em;
+    &.has-clocks {
+      bottom: 1.25rem;
+    }
   }
 
   .rc-codex-numeral {
-    color: var(--roll-call-accent);
-    font: 400 1.75rem/1 var(--roll-call-font-display);
+    color: var(--roll-call-title);
+    font: 400 4.75rem/0.85 var(--roll-call-font-display);
   }
 
-  .rc-clock-turn {
-    margin-left: auto;
-    font: 400 1.125rem/1 var(--roll-call-font-display);
-  }
+  .rc-colophon-sides {
+    font: 400 1.625rem/1 var(--roll-call-font-display);
 
-  /* Grip: a slim tab along the round panel's outer edge, left when horizontal and on top when vertical */
-  .rc-grip {
-    place-items: center;
-    display: grid;
-    position: absolute;
-    top: 0.5rem;
-    bottom: 0.5rem;
-    left: -0.8125rem;
-    width: 0.75rem;
-    border: 0.0625rem solid var(--roll-call-border);
-    border-right: none;
-    border-radius: 0.375rem 0 0 0.375rem;
-    color: var(--roll-call-fg-2);
-    font-size: 0.625rem;
-    cursor: grab;
-    background: var(--roll-call-seg-bg);
-
-    &:hover {
-      color: var(--roll-call-title);
+    &.is-large {
+      font-size: var(--font-size-40);
     }
   }
 
-  .rc-codex-meta {
-    display: flex;
-    justify-content: space-between;
-    padding: 0 0.25rem;
-    color: var(--roll-call-fg-2);
-    font-weight: 600;
-    font-size: 0.6875rem;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
+  .rc-colophon-clocks {
+    gap: 0.5rem;
+    inset: auto 0.25rem 0.25rem;
+    height: 1.25rem;
+    border-radius: 0 0 0.1875rem 0.1875rem;
   }
 
-  .rc-codex-row {
-    display: flex;
-    justify-content: space-between;
+  .rc-colophon-tools {
+    align-content: end;
+    padding: 0.375rem;
+
+    .rc-seg {
+      width: auto;
+    }
   }
 
-  .rc-codex-rule {
-    height: 0.0625rem;
-    margin: 0 0.25rem;
-    background: var(--roll-call-border);
-  }
-
-  /* Bottom edge: cards rise from the bottom and drawers open upward */
   &[data-edge='bottom'] {
+    .rc-codex,
+    .rc-codex-colophon {
+      margin: 0 0 0.625rem;
+    }
+
     .rc-codex {
       flex-direction: column-reverse;
-      margin: 0 0 0.625rem;
-
-      &.is-ondeck {
-        margin-bottom: 0.625rem;
-      }
 
       &.is-active {
         margin: 0 0.375rem;
       }
-    }
 
-    .rc-codex-drawer {
-      margin: 0 0 -0.125rem;
-      border-top: 0.0625rem solid var(--roll-call-border);
-      border-bottom: none;
-      border-radius: 0.5625rem 0.5625rem 0 0;
-    }
-
-    .rc-codex-colophon {
-      margin: 0 0 0.625rem;
+      .rc-codex-drawer {
+        margin: 0 -1rem -0.125rem;
+        border-top: 0.0625rem solid var(--roll-call-border);
+        border-bottom: none;
+        border-radius: 0.5625rem 0.5625rem 0 0;
+      }
     }
   }
 
-  /* Vertical edges: cards stack, drawers open toward the canvas */
   &[data-orientation='vertical'] {
     gap: 0.5rem;
 
+    .rc-codex,
+    .rc-codex-colophon {
+      margin: 0;
+    }
+
     .rc-codex {
       flex-direction: row;
-      margin: 0;
 
       &.is-ondeck {
         margin-top: 0.875rem;
@@ -520,23 +518,6 @@
       border-left: none;
       border-radius: 0 0.5625rem 0.5625rem 0;
     }
-
-    .rc-codex-colophon {
-      margin: 0;
-    }
-
-    .rc-grip {
-      inset: -0.8125rem 0.5rem auto;
-      width: auto;
-      height: 0.75rem;
-      border: 0.0625rem solid var(--roll-call-border);
-      border-bottom: none;
-      border-radius: 0.375rem 0.375rem 0 0;
-
-      i {
-        rotate: 90deg;
-      }
-    }
   }
 
   &[data-edge='right'] {
@@ -551,83 +532,5 @@
       border-left: 0.0625rem solid var(--roll-call-border);
       border-radius: 0.5625rem 0 0 0.5625rem;
     }
-  }
-}
-
-/* Minimal: waiting cards shrink to a round portrait medallion with the name on a ribbon below; seal, health, minis and buttons show on hover */
-.rc-view-codex.rc-minimal .rc-codex:not(.is-active) {
-  --roll-call-codex-h: 3.25rem;
-  --roll-call-codex-w: 3.25rem;
-
-  margin-bottom: 1.125rem;
-
-  .rc-codex-frame,
-  .rc-codex-face,
-  .rc-codex-window {
-    border-radius: 50%;
-  }
-
-  .rc-codex-face {
-    padding: 0;
-  }
-
-  .rc-codex-window {
-    border-width: 0.0625rem;
-  }
-
-  .rc-plate {
-    translate: -50% 0.25rem;
-    z-index: 3;
-    position: absolute;
-    top: 100%;
-    left: 50%;
-    width: max-content;
-    max-width: 5.5rem;
-    padding: 0 0.375rem;
-    border-radius: 0.25rem;
-    background: var(--roll-call-seg-bg);
-  }
-
-  .rc-hp {
-    position: absolute;
-    bottom: 0.25rem;
-    left: 20%;
-    width: 60%;
-  }
-
-  .rc-hp-estimate,
-  .rc-group,
-  .rc-legendary,
-  .rc-effects {
-    display: none;
-  }
-
-  &:not(:hover, :focus-within) :is(.rc-init, .rc-hp, .rc-stack) {
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  .rc-init {
-    top: -0.25rem;
-    left: -0.5rem;
-  }
-
-  .rc-codex-drawer {
-    translate: -50% 0;
-    z-index: 4;
-    position: absolute;
-    top: calc(100% + 1.25rem);
-    left: 50%;
-    min-width: 0;
-    margin: 0;
-    border-top: 0.0625rem solid var(--roll-call-border);
-    border-radius: 0.5625rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .rc-view-codex * {
-    transition: none !important;
-    animation: none !important;
   }
 }

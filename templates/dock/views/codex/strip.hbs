@@ -1,30 +1,30 @@
 <div class="rc-strip">
   <section class="rc-codex-colophon">
-    {{#if canMove}}
-      <div class="rc-grip" data-tooltip aria-label="{{localize 'ROLLCALL.Dock.Move'}}"><i
-          class="fa-solid fa-grip-vertical" aria-hidden="true"></i></div>
-    {{/if}}
-    <div class="rc-codex-head">
-      {{#if started}}
-        <span class="rc-codex-label">{{localize "COMBAT.FIELDS.round.label"}}</span>
-        <span class="rc-codex-numeral">{{round}}</span>
-      {{else}}
-        <span class="rc-codex-label">{{localize "ROLLCALL.Dock.NotStarted"}}</span>
-      {{/if}}
-      {{#if clock.turn}}<span class="rc-clock-turn" data-clock="turn" data-tooltip
-          aria-label="{{localize 'ROLLCALL.Dock.TurnClock'}}"></span>{{/if}}
+    <div class="rc-codex-frame">
+      <div class="rc-codex-face rc-colophon-face">
+        <div class="rc-colophon-stack{{#if clock}} has-clocks{{/if}}">
+          <span
+            class="rc-codex-label">{{#if started}}{{localize "COMBAT.FIELDS.round.label"}}{{else}}{{localize "ROLLCALL.Dock.NotStarted"}}{{/if}}</span>
+          {{#if started}}<span class="rc-codex-numeral">{{this.round}}</span>{{/if}}
+          {{#if pickLabel}}<span class="rc-pick-label">{{pickLabel}}</span>{{else}}<span
+              class="rc-colophon-sides{{#unless started}} is-large{{/unless}}"
+              aria-label="{{localize 'ROLLCALL.Dock.Sides' allies=sides.allies enemies=sides.enemies}}"><span
+                class="rc-side-allies">{{sides.allies}}</span><span
+                class="rc-colophon-vs">{{localize "ROLLCALL.Dock.Versus"}}</span><span
+                class="rc-side-enemies">{{sides.enemies}}</span></span>{{/if}}
+        </div>
+        {{#if clock}}
+          <div class="rc-colophon-clocks">
+            {{> rcClocks}}
+          </div>
+        {{/if}}
+        <div class="rc-colophon-tools">
+          {{#each tools}}{{> rcSeg text=true}}{{/each}}
+        </div>
+      </div>
     </div>
-    <div class="rc-codex-meta">
-      <span class="rc-sides">{{localize "ROLLCALL.Dock.Sides" allies=sides.allies enemies=sides.enemies}}</span>
-      {{#if clock.total}}<span class="rc-clock-total" data-clock="total" data-tooltip
-          aria-label="{{localize 'ROLLCALL.Dock.CombatClock'}}"></span>{{/if}}
-    </div>
-    {{#if nav.length}}
-      <div class="rc-codex-row">{{#each nav}}{{> rcSeg}}{{/each}}</div>
-    {{/if}}
-    {{#if controls.length}}
-      <div class="rc-codex-rule"></div>
-      <div class="rc-codex-row">{{#each controls}}{{> rcSeg}}{{/each}}</div>
+    {{#if primary.length}}
+      <div class="rc-codex-drawer rc-colophon-primary">{{#each primary}}{{> rcSeg text=cta}}{{/each}}</div>
     {{/if}}
   </section>
   {{#each events}}{{> rcEvent}}{{/each}}

@@ -1,7 +1,19 @@
 import { MODULE } from '../constants.mjs';
-import { cachedSetting, canSee, healthEstimate, onSettingChange } from '../utils/_module.mjs';
+import { combatantDisposition } from '../utils/combat.mjs';
+import { healthEstimate } from '../utils/health.mjs';
+import { canSee, playersSee } from '../utils/privacy.mjs';
+import { cachedSetting, onSettingChange, suiteEnabled } from '../utils/settings.mjs';
+import { tierColor } from '../utils/theme.mjs';
 
 const { PreciseText } = foundry.canvas.containers;
+
+const { FRIENDLY, HOSTILE, NEUTRAL } = CONST.TOKEN_DISPOSITIONS;
+
+/** @type {Object<number, string>} Health label choice for an NPC of each disposition. */
+const DISPOSITION_KINDS = { [FRIENDLY]: 'friendly', [NEUTRAL]: 'neutral', [HOSTILE]: 'hostile' };
+
+/** @type {number} Label text size on screen, in pixels, at every zoom. */
+const FONT_SIZE = 24;
 
 /** Health bucket labels under tokens in a started combat. */
 export class HealthEstimate {
@@ -15,8 +27,8 @@ export class HealthEstimate {
   static #SETTING_KEYS = [
     MODULE.SETTINGS.HEALTH_BUCKETS,
     MODULE.SETTINGS.HEALTH_CANVAS,
-    MODULE.SETTINGS.HEALTH_ESTIMATE_ENABLED,
     MODULE.SETTINGS.HEALTH_SCALE,
+    MODULE.SETTINGS.HEALTH_TARGETS,
     MODULE.SETTINGS.NAME_MASK,
     MODULE.SETTINGS.PRIVACY_RULES,
     'core.combatTrackerConfig'
@@ -24,7 +36,7 @@ export class HealthEstimate {
 
   /** Draw labels on token refresh and redraw them when combat or settings change, when the feature is enabled. */
   static register() {
-    if (!game.settings.get(MODULE.ID, MODULE.SETTINGS.HEALTH_ESTIMATE_ENABLED)) return;
+    if (!suiteEnabled(MODULE.SUITES.PRIVACY)) return;
     Hooks.on('refreshToken', HealthEstimate.#refreshLabel);
     Hooks.on('destroyToken', HealthEstimate.#removeLabel);
     const refreshAll = () => canvas.tokens?.placeables.forEach((token) => token.renderFlags.set({ refreshState: true }));
@@ -33,6 +45,9 @@ export class HealthEstimate {
     for (const hook of ['createCombatant', 'updateCombatant', 'deleteCombatant']) Hooks.on(hook, refreshOne);
     Hooks.on('updateCombat', (_combat, changes) => ('round' in changes || 'active' in changes) && refreshAll());
     onSettingChange(HealthEstimate.#SETTING_KEYS, refreshAll);
+    Hooks.on('canvasPan', () => {
+      if (HealthEstimate.#container?.destroyed === false) for (const label of HealthEstimate.#container.children) label.scale.set(1 / canvas.stage.scale.x);
+    });
   }
 
   /**
@@ -49,7 +64,18 @@ export class HealthEstimate {
     if (!label || label.destroyed) return;
     label.visible = token.visible && token.renderable && !token.document.isSecret && (mode === 'always' || token.hover);
     label.alpha = token.alpha;
-    label.position.set(token.x + token.nameplate.x, token.y + token.nameplate.y + token.nameplate.height);
+    label.position.set(token.x + token.nameplate.x, token.y + token.nameplate.y + (token.nameplate.visible ? token.nameplate.height : 0));
+  }
+
+  /**
+   * Whether this user sees a health label for a combatant.
+   * @param {Combatant} combatant The combatant.
+   * @returns {boolean} Whether to label it.
+   */
+  static #labelled(combatant) {
+    const kind = combatant.hasPlayerOwner ? 'players' : DISPOSITION_KINDS[combatantDisposition(combatant)];
+    if (!cachedSetting(MODULE.SETTINGS.HEALTH_TARGETS).has(kind)) return false;
+    return game.user.isGM ? playersSee(combatant, 'estimate') : canSee(game.user, combatant, 'estimate');
   }
 
   /**
@@ -60,8 +86,7 @@ export class HealthEstimate {
    */
   static #updateContent(token, mode) {
     const combatant = token.combatant;
-    const on = cachedSetting(MODULE.SETTINGS.HEALTH_ESTIMATE_ENABLED);
-    const estimate = on && mode !== 'never' && combatant?.combat.started && canSee(game.user, combatant, 'estimate') ? healthEstimate(token.actor) : null;
+    const estimate = mode !== 'never' && combatant?.combat.started && HealthEstimate.#labelled(combatant) ? healthEstimate(token.actor) : null;
     if (!estimate) {
       HealthEstimate.#removeLabel(token);
       return false;
@@ -77,9 +102,9 @@ export class HealthEstimate {
       HealthEstimate.#labels.set(token, label);
     }
     label.text = estimate.label;
-    label.style.fill = estimate.color ?? CONFIG.canvasTextStyle.fill;
-    label.style.fontSize = 24 * cachedSetting(MODULE.SETTINGS.HEALTH_SCALE);
-    label.scale.set(canvas.dimensions.uiScale * token.document.width);
+    label.style.fill = estimate.color ?? tierColor(estimate.threshold);
+    label.style.fontSize = FONT_SIZE * cachedSetting(MODULE.SETTINGS.HEALTH_SCALE);
+    label.scale.set(1 / canvas.stage.scale.x);
     return true;
   }
 

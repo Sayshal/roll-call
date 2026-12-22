@@ -1,0 +1,24 @@
+<div class="roll-call rc-recap">
+  <header class="rc-recap-header">
+    <strong class="rc-recap-title">{{localize title}}</strong>
+    <span class="rc-recap-meta">{{meta}}</span>
+  </header>
+  {{#if tiles.length}}
+    <ul class="rc-recap-tiles">
+      {{#each tiles}}
+        <li data-tooltip-html="{{tooltip}}">
+          <span class="rc-sec rc-recap-sec"><i class="fa-solid {{icon}}"
+              aria-hidden="true"></i>{{localize label}}</span>
+          <span class="rc-recap-holder">
+            <strong>{{names}}</strong>
+            {{#if value}}<b>{{value}}</b>{{/if}}
+          </span>
+        </li>
+      {{/each}}
+    </ul>
+  {{/if}}
+  <footer class="rc-footer rc-recap-actions">
+    <button type="button" class="rc-recap-view rc-btn"><i class="fa-solid fa-eye" aria-hidden="true"></i>
+      {{localize "ROLLCALL.Recap.View"}}</button>
+  </footer>
+</div>

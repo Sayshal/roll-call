@@ -1,29 +1,17 @@
 import { MODULE } from '../constants.mjs';
+import { initiativeMode, isEvent } from './combat.mjs';
+import { suiteEnabled } from './settings.mjs';
 
 const { DialogV2 } = foundry.applications.api;
 const { BooleanField, FilePathField, NumberField, StringField } = foundry.data.fields;
 
-/**
- * @typedef {object} RoundEvent
- * @property {string} id Event id.
- * @property {string} label Name shown on the dock, tracker, banner and turn card.
- * @property {'reminder'|'turn'} mode A reminder fires a whisper and banner; a turn joins the turn order as its own combatant.
- * @property {string} schedule Rounds it happens on, in the schedule syntax or as a dice formula; blank for every round.
- * @property {number|null} next Round a formula event next happens on.
- * @property {number|null} initiative Initiative count, or null for the start of the round.
- * @property {string|null} img Image of a turn event's card.
- * @property {boolean} visible Whether players see it.
- * @property {string|null} lair Id of the actor whose lair actions this is.
- * @property {{round: number, result: 'fired'|'skipped'}[]} log What happened on each round it came up.
- */
-
 /** @type {object} Values of the fields a new event leaves out. */
-const EVENT_DEFAULTS = { mode: 'reminder', schedule: '', next: null, initiative: null, img: null, visible: false, lair: null };
+const EVENT_DEFAULTS = { schedule: '', next: null, initiative: null, img: null, visible: false, lair: null };
 
 /**
  * A combat's round events.
  * @param {Combat} combat The combat.
- * @returns {RoundEvent[]} Events.
+ * @returns {object[]} Events.
  */
 export function roundEvents(combat) {
   return combat?.getFlag(MODULE.ID, MODULE.FLAGS.EVENTS) ?? [];
@@ -36,9 +24,20 @@ export function roundEvents(combat) {
  */
 export function upcomingEvents(combat) {
   return roundEvents(combat)
-    .filter((event) => game.user.isGM || (event.mode === 'reminder' && event.visible))
+    .filter((event) => game.user.isGM || event.visible)
     .map((event) => ({ event, round: nextOccurrence(combat, event) }))
     .filter(({ round }) => round != null);
+}
+
+/**
+ * Whether an event shows as its own entry.
+ * @param {Combat} combat The combat.
+ * @param {object} event The round event.
+ * @returns {boolean} Whether it shows.
+ */
+export function showsAsEntry(combat, event) {
+  if (initiativeMode() !== 'standard') return true;
+  return game.user.isGM && !combat.combatants.some((combatant) => combatant.getFlag(MODULE.ID, MODULE.FLAGS.EVENT) === event.id);
 }
 
 /**
@@ -46,7 +45,7 @@ export function upcomingEvents(combat) {
  * @param {string} schedule Schedule text.
  * @returns {boolean} Whether it rolls.
  */
-export function isFormula(schedule = '') {
+function isFormula(schedule = '') {
   return /\dd\d|\bd\d/i.test(schedule);
 }
 
@@ -56,7 +55,7 @@ export function isFormula(schedule = '') {
  * @param {number|null} [next] Round a formula event next happens on.
  * @returns {Function|null} Test taking a round number, or null when the text is not a valid schedule.
  */
-export function parseSchedule(schedule = '', next = null) {
+function parseSchedule(schedule = '', next = null) {
   if (isFormula(schedule)) return Roll.validate(schedule) ? (round) => next != null && round >= next : null;
   const parts = schedule
     .split(',')
@@ -81,20 +80,19 @@ export function parseSchedule(schedule = '', next = null) {
  * The first rounds a schedule matches from a round on, for the dialog preview.
  * @param {string} schedule Schedule text.
  * @param {number} from First round to check.
- * @param {number} [count] Rounds to find.
  * @returns {number[]|null} Matching rounds, or null when the schedule is invalid.
  */
-export function upcomingRounds(schedule, from, count = 5) {
+function upcomingRounds(schedule, from) {
   const test = parseSchedule(schedule);
   if (!test) return null;
   const rounds = [];
-  for (let round = Math.max(from, 1); round < from + 500 && rounds.length < count; round++) if (test(round)) rounds.push(round);
+  for (let round = from; round < from + 500 && rounds.length < 5; round++) if (test(round)) rounds.push(round);
   return rounds;
 }
 
 /**
  * Whether an event comes up on a round and has not already fired or been skipped there.
- * @param {RoundEvent} event The event.
+ * @param {object} event The event.
  * @param {number} round Round number.
  * @returns {boolean} Whether it is pending on that round.
  */
@@ -104,23 +102,22 @@ export function pendingOn(event, round) {
 
 /**
  * Whether an event already fired or was skipped on a round.
- * @param {RoundEvent} event The event.
+ * @param {object} event The event.
  * @param {number} round Round number.
- * @param {'fired'|'skipped'} [result] Only count this result.
  * @returns {boolean} Whether it is logged.
  */
-function loggedOn(event, round, result) {
-  return event.log.some((entry) => entry.round === round && (!result || entry.result === result));
+function loggedOn(event, round) {
+  return event.log.some((entry) => entry.round === round);
 }
 
 /**
- * Whether the combat's current turn is at or past an event's initiative count this round.
+ * Whether the current turn is at or past an event's initiative count.
  * @param {Combat} combat The combat.
- * @param {RoundEvent} event The event.
+ * @param {object} event The event.
  * @returns {boolean} Whether the count has passed.
  */
 function countPassed(combat, event) {
-  return combat.started && reachedCount(combat.combatant?.initiative, event.initiative);
+  return combat.started && initiativeMode() === 'standard' && reachedCount(combat.combatant?.initiative, event.initiative);
 }
 
 /**
@@ -139,10 +136,10 @@ export function reachedCount(turnInitiative, eventInitiative) {
 /**
  * The next round an event happens on.
  * @param {Combat} combat The combat.
- * @param {RoundEvent} event The event.
+ * @param {object} event The event.
  * @returns {number|null} Round, or null when it never comes up again.
  */
-export function nextOccurrence(combat, event) {
+function nextOccurrence(combat, event) {
   const test = parseSchedule(event.schedule, event.next);
   if (!test) return null;
   const now = Math.max(combat.round, 1);
@@ -153,7 +150,7 @@ export function nextOccurrence(combat, event) {
 
 /**
  * When an event happens, as shown on its dock card and core tracker row.
- * @param {RoundEvent} event The event.
+ * @param {object} event The event.
  * @param {number|null} round Round it next happens on.
  * @returns {string} Localized round and initiative count.
  */
@@ -164,7 +161,7 @@ export function eventWhen(event, round) {
 /**
  * Write a combat's events.
  * @param {Combat} combat The combat.
- * @param {RoundEvent[]} events Events.
+ * @param {object[]} events Events.
  * @returns {Promise<Combat>} The updated combat.
  */
 function saveEvents(combat, events) {
@@ -175,7 +172,7 @@ function saveEvents(combat, events) {
  * Add events in one write, logging past occurrences as skipped.
  * @param {Combat} combat The combat.
  * @param {object[]} entries Event data; missing fields take their defaults.
- * @returns {Promise<RoundEvent[]>} The events.
+ * @returns {Promise<object[]>} The events.
  */
 export async function addRoundEvents(combat, entries) {
   const events = [];
@@ -186,21 +183,21 @@ export async function addRoundEvents(combat, entries) {
     events.push(event);
   }
   await saveEvents(combat, [...roundEvents(combat), ...events]);
-  if (events.some((event) => event.mode === 'turn')) await syncTurnEvents(combat);
+  await syncTurnEvents(combat);
   return events;
 }
 
 /**
- * Record in one write that events fired on a round, rerolling formula events.
+ * Record that an event fired on a round, rerolling a formula event.
  * @param {Combat} combat The combat.
- * @param {string[]} eventIds Event ids.
+ * @param {string} eventId Event id.
  * @param {number} round Round number.
  * @returns {Promise<Combat>} The updated combat.
  */
-export async function logFired(combat, eventIds, round) {
+export async function logFired(combat, eventId, round) {
   const events = [];
   for (const event of roundEvents(combat)) {
-    if (!eventIds.includes(event.id) || loggedOn(event, round)) events.push(event);
+    if (event.id !== eventId || loggedOn(event, round)) events.push(event);
     else events.push({ ...event, log: [...event.log, { round, result: 'fired' }], next: isFormula(event.schedule) ? await rollNext(event, round) : event.next });
   }
   return saveEvents(combat, events);
@@ -208,7 +205,7 @@ export async function logFired(combat, eventIds, round) {
 
 /**
  * Roll a formula event's gap and whisper it to GMs.
- * @param {RoundEvent} event The event.
+ * @param {object} event The event.
  * @param {number} round Round the gap counts from.
  * @returns {Promise<number>} Round it next happens on.
  */
@@ -223,7 +220,7 @@ async function rollNext(event, round) {
  * Remove an event and its turn combatant.
  * @param {Combat} combat The combat.
  * @param {string} eventId Event id.
- * @returns {Promise<void>}
+ * @returns {Promise<void>} Resolves once the event is gone.
  */
 export async function removeRoundEvent(combat, eventId) {
   await saveEvents(
@@ -234,39 +231,159 @@ export async function removeRoundEvent(combat, eventId) {
 }
 
 /**
+ * The combatants standing in for a combat's events.
+ * @param {Combat} combat The combat.
+ * @returns {Map<string, Combatant>} Combatants by event id.
+ */
+function eventCombatants(combat) {
+  return new Map(combat.combatants.filter(isEvent).map((combatant) => [combatant.getFlag(MODULE.ID, MODULE.FLAGS.EVENT), combatant]));
+}
+
+/**
+ * Events that take a turn on a round. The other initiative modes leave events out of the order.
+ * @param {Combat} combat The combat.
+ * @param {number} round Round number.
+ * @returns {object[]} Events.
+ */
+function dueOn(combat, round) {
+  return initiativeMode() === 'standard' ? roundEvents(combat).filter((event) => parseSchedule(event.schedule, event.next)?.(round)) : [];
+}
+
+/**
+ * Add a combatant for each event.
+ * @param {Combat} combat The combat.
+ * @param {object[]} events Events without a combatant.
+ * @returns {Promise<Combatant[]>} The new combatants.
+ */
+async function joinEvents(combat, events) {
+  if (!events.length) return [];
+  const data = events.map((event) => ({
+    name: event.label,
+    img: event.img || 'icons/svg/clockwork.svg',
+    initiative: event.initiative ?? firstCount(combat),
+    hidden: !event.visible,
+    flags: { [MODULE.ID]: { [MODULE.FLAGS.EVENT]: event.id } }
+  }));
+  return combat.createEmbeddedDocuments('Combatant', data);
+}
+
+/**
+ * Combatants of events that take no turn on a round. The other initiative modes have none.
+ * @param {Combat} combat The combat.
+ * @param {number} round Round number.
+ * @returns {Combatant[]} Combatants.
+ */
+function leavingOn(combat, round) {
+  if (initiativeMode() !== 'standard') return [];
+  const staying = new Set(dueOn(combat, round).map((event) => event.id));
+  return combat.combatants.filter((combatant) => isEvent(combatant) && !staying.has(combatant.getFlag(MODULE.ID, MODULE.FLAGS.EVENT)));
+}
+
+/**
+ * The first combatant in the order, or after a turn, that takes a turn.
+ * @param {Combat} combat The combat.
+ * @param {Combatant[]} leaving Combatants that take no turn on the round.
+ * @param {number} [from] First turn to look at.
+ * @returns {Combatant|undefined} The combatant.
+ */
+function openerOf(combat, leaving, from = 0) {
+  return combat.turns.slice(from).find((combatant) => !leaving.includes(combatant) && !(combat.settings.skipDefeated && combatant.isDefeated));
+}
+
+/**
+ * What has to change in the order before the next round begins.
+ * @param {Combat} combat The combat.
+ * @returns {{joining: object[], leaving: Combatant[]}} Events to add and combatants to remove.
+ */
+function openingChanges(combat) {
+  if (!suiteEnabled(MODULE.SUITES.ROUND_EVENTS)) return { joining: [], leaving: [] };
+  const present = eventCombatants(combat);
+  const leaving = leavingOn(combat, combat.round + 1);
+  const opener = openerOf(combat, leaving);
+  const acting = combat.current?.combatantId ?? combat.getFlag(MODULE.ID, MODULE.FLAGS.REROLLING);
+  return {
+    joining: dueOn(combat, combat.round + 1).filter((event) => !present.has(event.id) && (opener?.initiative == null || reachedCount(opener.initiative, event.initiative))),
+    leaving: leaving.filter((combatant) => combatant.id !== acting)
+  };
+}
+
+/**
+ * Whether the order has to change before the next round begins.
+ * @param {Combat} combat The combat.
+ * @returns {boolean} Whether it does.
+ */
+export function needsOpening(combat) {
+  const { joining, leaving } = openingChanges(combat);
+  return joining.length + leaving.length > 0;
+}
+
+/**
+ * Swap finished events for the next round's opening ones. GM only.
+ * @param {Combat} combat The combat about to start or change round.
+ * @returns {Promise<void>} Resolves once the order is ready.
+ */
+export async function prepareOpening(combat) {
+  if (!game.user.isGM) return;
+  const { joining, leaving } = openingChanges(combat);
+  if (leaving.length)
+    await combat.deleteEmbeddedDocuments(
+      'Combatant',
+      leaving.map((combatant) => combatant.id),
+      { rollCallSync: true }
+    );
+  await joinEvents(combat, joining);
+}
+
+/**
+ * The turn a round change lands on, passing over an event that takes no turn on that round.
+ * @param {Combat} combat The combat, still on the old round.
+ * @param {number} round The new round.
+ * @param {number|null} turn The turn core picked.
+ * @returns {number|null} The turn.
+ */
+export function landingTurn(combat, round, turn) {
+  const leaving = leavingOn(combat, round);
+  if (!leaving.includes(combat.turns[turn])) return turn;
+  const landed = round > combat.round ? openerOf(combat, leaving) : combat.turns.findLast((combatant) => !leaving.includes(combatant));
+  return landed ? combat.turns.indexOf(landed) : turn;
+}
+
+/**
+ * The combatant whose turn comes after the current one.
+ * @param {Combat} combat The combat.
+ * @returns {Combatant|undefined} The combatant.
+ */
+export function upNext(combat) {
+  const { turn, round } = combat;
+  return openerOf(combat, leavingOn(combat, round), (turn ?? -1) + 1) ?? openerOf(combat, leavingOn(combat, round + 1));
+}
+
+/**
  * Add or remove each turn event's combatant for the current round.
  * @param {Combat} combat The combat.
- * @returns {Promise<void>}
+ * @returns {Promise<void>} Resolves once the events match the round.
  */
 export async function syncTurnEvents(combat) {
-  const present = new Map(combat.combatants.map((combatant) => [combatant.getFlag(MODULE.ID, MODULE.FLAGS.EVENT), combatant]));
-  const events = roundEvents(combat).filter((event) => event.mode === 'turn');
-  const due = events.filter((event) => combat.started && parseSchedule(event.schedule, event.next)?.(combat.round) && !loggedOn(event, combat.round, 'skipped'));
-  const create = due
-    .filter((event) => !present.has(event.id))
-    .map((event) => ({
-      name: event.label,
-      img: event.img || CONST.DEFAULT_TOKEN,
-      initiative: event.initiative ?? firstCount(combat),
-      hidden: !event.visible,
-      flags: { [MODULE.ID]: { [MODULE.FLAGS.EVENT]: event.id } }
-    }));
-  const remove = events.filter((event) => !due.includes(event) && present.has(event.id)).map((event) => present.get(event.id).id);
-  const [created] = await Promise.all([
-    create.length ? combat.createEmbeddedDocuments('Combatant', create) : [],
-    remove.length && combat.deleteEmbeddedDocuments('Combatant', remove, { rollCallSync: true })
-  ]);
-  const first = Math.min(...created.map((combatant) => combat.turns.indexOf(combatant)));
+  const present = eventCombatants(combat);
+  const due = combat.started ? dueOn(combat, combat.round) : [];
+  const remove = roundEvents(combat)
+    .filter((event) => !due.includes(event) && present.has(event.id))
+    .map((event) => present.get(event.id).id);
+  if (remove.length) await combat.deleteEmbeddedDocuments('Combatant', remove, { rollCallSync: true });
+  const joining = due.filter((event) => !present.has(event.id));
+  const created = await joinEvents(combat, joining);
+  const pending = new Set(joining.filter((event) => !loggedOn(event, combat.round)).map((event) => event.id));
+  const first = Math.min(...created.filter((combatant) => pending.has(combatant.getFlag(MODULE.ID, MODULE.FLAGS.EVENT))).map((combatant) => combat.turns.indexOf(combatant)));
   if (first < combat.turn) await combat.update({ turn: first });
 }
 
 /**
- * An initiative count ahead of every combatant now in the combat.
+ * An initiative count ahead of every combatant now in the combat and of every event's count.
  * @param {Combat} combat The combat.
- * @returns {number|null} Count, or null when nobody has rolled yet.
+ * @returns {number|null} Count, or null when there is no count to be ahead of.
  */
 function firstCount(combat) {
-  const counts = combat.combatants.filter((combatant) => !combatant.getFlag(MODULE.ID, MODULE.FLAGS.EVENT) && Number.isNumeric(combatant.initiative)).map((combatant) => combatant.initiative);
+  const counts = [...combat.combatants, ...roundEvents(combat)].map(({ initiative }) => initiative).filter((initiative) => Number.isNumeric(initiative));
   if (!counts.length) return null;
   return game.settings.get(MODULE.ID, MODULE.SETTINGS.INITIATIVE_REVERSE) ? Math.floor(Math.min(...counts)) - 1 : Math.ceil(Math.max(...counts)) + 1;
 }
@@ -274,30 +391,24 @@ function firstCount(combat) {
 /**
  * Ask the GM for a new round event.
  * @param {Combat} combat The combat.
- * @returns {Promise<RoundEvent|null>} The added event, or null when cancelled.
+ * @returns {Promise<object|null>} The added event, or null when cancelled.
  */
 export async function promptRoundEvent(combat) {
   const fields = {
     label: new StringField({ label: 'ATLAS.Common.Label', required: true, blank: false }),
-    mode: new StringField({
-      label: 'ROLLCALL.RoundEvents.Mode',
-      hint: 'ROLLCALL.RoundEvents.ModeHint',
-      required: true,
-      choices: { reminder: 'ROLLCALL.RoundEvents.Reminder', turn: 'ROLLCALL.RoundEvents.Turn' }
-    }),
     schedule: new StringField({ label: 'ROLLCALL.RoundEvents.Schedule', hint: 'ROLLCALL.RoundEvents.ScheduleHint', blank: true }),
     initiative: new NumberField({ label: 'ROLLCALL.RoundEvents.Initiative', hint: 'ROLLCALL.RoundEvents.InitiativeHint', nullable: true }),
     img: new FilePathField({ label: 'ROLLCALL.RoundEvents.Image', categories: ['IMAGE'] }),
     visible: new BooleanField({ label: 'ROLLCALL.RoundEvents.Visible', hint: 'ROLLCALL.RoundEvents.VisibleHint' })
   };
   const start = Math.max(combat.round, 1);
-  const values = { mode: 'reminder', schedule: String(start), visible: false };
+  const values = { schedule: String(start), visible: false };
   const groups = Object.entries(fields).map(([name, field]) => field.toFormGroup({ localize: true }, { name, value: values[name], autofocus: name === 'label', localize: true }).outerHTML);
-  const preview = '<p class="hint rc-schedule-preview"></p>';
   const data = await DialogV2.input({
     window: { title: 'ROLLCALL.RoundEvents.Add', icon: 'fa-solid fa-hourglass-half' },
     classes: ['roll-call'],
-    content: groups.join('') + preview,
+    ok: { class: 'rc-btn-primary' },
+    content: `${groups.join('')}<p class="hint rc-schedule-preview"></p>`,
     rejectClose: false,
     render: (_event, dialog) => bindPreview(dialog.element, start)
   });
@@ -306,31 +417,25 @@ export async function promptRoundEvent(combat) {
     ui.notifications.warn('ROLLCALL.RoundEvents.Invalid', { localize: true });
     return null;
   }
-  const [event] = await addRoundEvents(combat, [
-    { label: data.label, mode: data.mode, schedule: data.schedule.trim(), initiative: data.initiative ?? null, img: data.img || null, visible: data.visible }
-  ]);
+  const [event] = await addRoundEvents(combat, [{ label: data.label, schedule: data.schedule.trim(), initiative: data.initiative ?? null, img: data.img || null, visible: data.visible }]);
   return event;
 }
 
 /**
- * Keep the dialog's preview of matching rounds in step with its schedule field, and show the image field only for turn events.
+ * Keep the dialog's preview of matching rounds in step with its schedule field.
  * @param {HTMLElement} element The dialog element.
  * @param {number} start First round to preview.
  */
 function bindPreview(element, start) {
   const schedule = element.querySelector('[name="schedule"]');
-  const mode = element.querySelector('[name="mode"]');
   const preview = element.querySelector('.rc-schedule-preview');
-  const image = element.querySelector('[name="img"]')?.closest('.form-group');
   const update = () => {
     const rounds = upcomingRounds(schedule.value, start);
     if (!rounds) preview.textContent = _loc('ROLLCALL.RoundEvents.Invalid');
     else if (isFormula(schedule.value)) preview.textContent = _loc('ROLLCALL.RoundEvents.FormulaPreview', { formula: schedule.value.trim() });
     else if (!schedule.value.trim()) preview.textContent = _loc('ROLLCALL.RoundEvents.EveryRound');
     else preview.textContent = _loc('ROLLCALL.RoundEvents.Preview', { rounds: rounds.length ? rounds.join(', ') : '–' });
-    if (image) image.hidden = mode.value !== 'turn';
   };
   schedule.addEventListener('input', update);
-  mode.addEventListener('change', update);
   update();
 }

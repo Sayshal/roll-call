@@ -1,15 +1,104 @@
+import { adapterFor } from './adapters/registry.mjs';
 import { MODULE } from './constants.mjs';
-import { RollCallSettings } from './features/_module.mjs';
+import { trackedAwards } from './features/recap/stats.mjs';
+import { RollCallSettings } from './features/settings/settings-panel.mjs';
+import { defaultSideName } from './utils/sides.mjs';
 
-const { ArrayField, BooleanField, ColorField, FilePathField, NumberField, SchemaField, StringField } = foundry.data.fields;
+const { ArrayField, BooleanField, ColorField, FilePathField, NumberField, ObjectField, SchemaField, SetField, StringField } = foundry.data.fields;
+
+const K = MODULE.SETTINGS;
+
+/** @type {object} Options of a setting that needs a reload. */
+const RELOAD = { requiresReload: true };
+
+/** @type {object} Options of a setting per device, listed in core's settings window too. */
+const CLIENT = { scope: 'client', config: true };
+
+/** @type {object} Options of a setting per user, listed in core's settings window too. */
+const USER = { scope: 'user', config: true };
+
+/** @type {object} Options of a setting per device, listed only in Roll Call's panel. */
+const CLIENT_PANEL = { scope: 'client' };
+
+/** @type {Object<string, object>} Options of values Roll Call keeps for itself, by scope. */
+const STORED = { world: { stored: true }, client: { stored: true, scope: 'client' }, user: { stored: true, scope: 'user' } };
 
 /**
- * Display mode field for one dock card element.
- * @param {string} label Element label key.
+ * Lang key prefix of a setting.
+ * @param {string} key Setting key.
+ * @returns {string} Prefix its name, hint and choices sit under.
+ */
+function labelOf(key) {
+  return `ROLLCALL.Settings.${key[0].toUpperCase()}${key.slice(1)}`;
+}
+
+/**
+ * On or off field.
+ * @param {boolean} [initial] Default.
+ * @returns {BooleanField} Field.
+ */
+function toggle(initial = false) {
+  return new BooleanField({ initial });
+}
+
+/**
+ * Field with one of a fixed set of values.
+ * @param {string} initial Default.
+ * @param {Object<string, string>|Function} choices Label keys by value.
+ * @returns {StringField} Field.
+ */
+function select(initial, choices) {
+  return new StringField({ initial, required: true, blank: false, choices });
+}
+
+/**
+ * Field with any of a fixed set of values.
+ * @param {string[]} initial Defaults.
+ * @param {Object<string, string>} choices Label keys by value.
+ * @returns {SetField} Field.
+ */
+function several(initial, choices) {
+  return new SetField(new StringField({ choices }), { initial });
+}
+
+/**
+ * Label keys for a setting's values, under its `Choices`.
+ * @param {string} key Setting key.
+ * @param {string[]} ids Values.
+ * @returns {Object<string, string>} Label keys by value.
+ */
+function choicesOf(key, ids) {
+  return Object.fromEntries(ids.map((id) => [id, `${labelOf(key)}.Choices.${id}`]));
+}
+
+/**
+ * Sound file field, taking wildcards.
+ * @returns {FilePathField} Field.
+ */
+function sound() {
+  return new FilePathField({ categories: ['AUDIO'], wildcard: true, nullable: true, initial: null });
+}
+
+/**
+ * Number field with a slider.
+ * @param {number} initial Default.
+ * @param {number} min Lowest value.
+ * @param {number} max Highest value.
+ * @param {number} step Step.
+ * @param {object} [options] More field options.
+ * @returns {NumberField} Field.
+ */
+function range(initial, min, max, step, options = {}) {
+  return new NumberField({ initial, min, max, step, ...options });
+}
+
+/**
+ * Never, hover or always field.
  * @param {string} initial Default mode.
+ * @param {string} [label] Label key, for one element of a larger setting.
  * @returns {StringField} Mode field.
  */
-function displayModeField(label, initial) {
+function displayMode(initial, label) {
   return new StringField({ label, initial, required: true, blank: false, choices: { never: 'ROLLCALL.Dock.Mode.Never', hover: 'ROLLCALL.Dock.Mode.Hover', always: 'ATLAS.Common.Always' } });
 }
 
@@ -37,14 +126,438 @@ function privacyRuleField(label, initial) {
   );
 }
 
+/** @type {Object<string, string>} Blood colours by creature type id, for dnd5e, pf2e and sf2e. */
+const TYPE_BLOOD = {
+  aberration: '#6b34b0',
+  animal: '#8f4a2b',
+  astral: '#8fb4ff',
+  beast: '#b8431c',
+  celestial: '#e8c03c',
+  construct: '#4a525a',
+  dragon: '#f0650f',
+  dream: '#c9a0e8',
+  elemental: '#2b8fd6',
+  ethereal: '#7fd6d0',
+  fey: '#d4449b',
+  fiend: '#3a0d14',
+  fungus: '#b08d57',
+  giant: '#6b1233',
+  humanoid: '#9b0a0a',
+  monitor: '#b9bec7',
+  monstrosity: '#157a6b',
+  ooze: '#9ccc2b',
+  petitioner: '#d98a8a',
+  plant: '#33702f',
+  shade: '#23283a',
+  shadow: '#4a4266',
+  spirit: '#a9e5c4',
+  time: '#d6a52b',
+  undead: '#5a4632',
+  vitality: '#ffe9a8',
+  void: '#1c1026'
+};
+
+/** @type {Object<string, {label: string, art: string}>} Whose turn markers have their own look, with the art each starts with. */
+const MARKER_KINDS = {
+  player: { label: 'ROLLCALL.Markers.Players', art: 'orbit' },
+  friendly: { label: 'TOKEN.DISPOSITION.FRIENDLY', art: 'runes' },
+  neutral: { label: 'TOKEN.DISPOSITION.NEUTRAL', art: 'brackets' },
+  hostile: { label: 'TOKEN.DISPOSITION.HOSTILE', art: 'thorns' },
+  boss: { label: 'ROLLCALL.Markers.Boss', art: 'sunburst' }
+};
+
 /**
- * Register all module settings and the settings panel.
+ * The look of one kind of combatant's turn marker.
+ * @param {string} id Kind.
+ * @param {{label: string, art: string}} kind Its label and starting art.
+ * @returns {SchemaField} Marker field.
  */
+function markerField(id, { label, art }) {
+  const fields = {
+    src: new FilePathField({ label: 'ROLLCALL.Markers.Image', categories: ['IMAGE', 'VIDEO'], nullable: true, initial: `${MODULE.ASSETS}/markers/${art}.svg` }),
+    animation: new StringField({
+      label: 'ROLLCALL.Markers.Animation',
+      blank: true,
+      initial: '',
+      choices: () => ({ '': 'ATLAS.Common.Default', ...Object.fromEntries((CONFIG.Combat.settings?.turnMarkerAnimations ?? []).map(({ value, label: name }) => [value, name])) })
+    }),
+    tint: new BooleanField({ label: 'ROLLCALL.Markers.Tint', hint: id === 'player' ? 'ROLLCALL.Markers.TintPlayerHint' : 'ROLLCALL.Markers.TintHint', initial: true })
+  };
+  if (id !== 'player') fields.color = new ColorField({ label: 'ATLAS.Common.Color', nullable: true, initial: null });
+  if (id === 'boss') {
+    const choices = Object.fromEntries(['none', ...MODULE.BOSS_RINGS].map((ring) => [ring, `ROLLCALL.Markers.Ring.${ring}`]));
+    fields.ring = new StringField({ label: 'ROLLCALL.Markers.Ring.Label', required: true, blank: false, initial: 'crown', choices });
+  }
+  return new SchemaField(fields, { label });
+}
+
+/**
+ * The look of the marker and badge on the next combatant.
+ * @returns {SchemaField} Up Next field.
+ */
+function upNextField() {
+  return new SchemaField(
+    {
+      enabled: new BooleanField({ label: 'ATLAS.Common.Enabled', hint: 'ROLLCALL.Markers.NextHint' }),
+      src: new FilePathField({ label: 'ROLLCALL.Markers.Image', hint: 'ROLLCALL.Markers.NextImageHint', categories: ['IMAGE', 'VIDEO'], nullable: true, initial: null }),
+      tint: new BooleanField({ label: 'ROLLCALL.Markers.Tint', hint: 'ROLLCALL.Markers.TintHint', initial: true }),
+      color: new ColorField({ label: 'ATLAS.Common.Color', nullable: true, initial: null }),
+      scale: new NumberField({ label: 'ROLLCALL.Settings.MarkerScale.Name', initial: 1, min: 0.25, max: 3, step: 0.05, nullable: false }),
+      badge: new BooleanField({ label: 'ROLLCALL.Markers.NextBadge', hint: 'ROLLCALL.Markers.NextBadgeHint', initial: true }),
+      owners: new BooleanField({ label: 'ROLLCALL.Markers.NextOwners', hint: 'ROLLCALL.Markers.NextOwnersHint' })
+    },
+    { label: 'ROLLCALL.Dock.OnDeck' }
+  );
+}
+
+/**
+ * Every setting by feature, as `[key, field, options]`. World scope is the default; `stored` settings have no name.
+ * Settings listed in core's settings window appear there in this order.
+ * @param {object} adapter The world's system adapter.
+ * @returns {Object<string, Array>} Settings by feature.
+ */
+function settingsTable(adapter) {
+  const awardIds = trackedAwards(adapter.tracks);
+  const awards = Object.fromEntries(awardIds.map((id) => [id, `ROLLCALL.Recap.Award.${id}`]));
+  return {
+    dock: [
+      [K.DOCK_ENABLED, toggle(true), RELOAD],
+      [
+        K.CARD_ELEMENTS,
+        new SchemaField({
+          name: displayMode('always', 'ATLAS.Common.Name'),
+          health: displayMode('always', 'ROLLCALL.Dock.Element.Health'),
+          initiative: displayMode('never', 'ROLLCALL.Dock.Element.Initiative'),
+          effects: displayMode('never', 'ROLLCALL.Dock.Element.Effects')
+        })
+      ],
+      [K.DOCK_HIDDEN, toggle(), CLIENT],
+      [K.DOCK_VIEW, select('blade', { blade: 'ROLLCALL.View.Blade', codex: 'ROLLCALL.View.Codex' }), CLIENT],
+      [K.DOCK_ORDER, select('view', { view: 'ROLLCALL.Settings.DockOrder.View', activeFirst: 'ROLLCALL.Settings.DockOrder.ActiveFirst', fixed: 'ROLLCALL.Settings.DockOrder.Fixed' })],
+      [K.DOCK_TOKEN_ART, toggle(), CLIENT],
+      [K.DOCK_LOCKED, toggle(), { onChange: (locked) => locked && unhideDock() }],
+      [K.DOCK_PLAYER_VISIBILITY, select('showCombat', { showCombat: 'ROLLCALL.Settings.DockPlayerVisibility.Combat', showEncounter: 'ROLLCALL.Settings.DockPlayerVisibility.Encounter' })],
+      [
+        K.DOCK_PLACEMENT,
+        new SchemaField({
+          edge: new StringField({ initial: 'top', choices: ['top', 'bottom', 'left', 'right', 'float'] }),
+          offset: new NumberField({ initial: 0.5, min: 0, max: 1 }),
+          x: new NumberField({ initial: 0.5, min: 0, max: 1 }),
+          y: new NumberField({ initial: 0.5, min: 0, max: 1 }),
+          vertical: toggle()
+        }),
+        STORED.user
+      ],
+      [K.DOCK_SCALE, range(1, 0.5, 1.5, 0.05), USER],
+      [K.DOCK_TEXT_SCALE, range(1, 0.25, 4, 0.05), USER],
+      [K.DOCK_MAX_LENGTH, range(100, 10, 100, 5, { integer: true }), USER],
+      [K.DOCK_CENTERED, toggle(true), USER],
+      [K.DOCK_TUCK, select('crowded', { off: 'ROLLCALL.Settings.DockTuck.Off', crowded: 'ROLLCALL.Settings.DockTuck.Crowded', always: 'ROLLCALL.Settings.DockTuck.Always' }), CLIENT],
+      [K.DOCK_STACKS, toggle(true)],
+      [
+        K.DOCK_FORCED_EDGE,
+        new StringField({
+          initial: '',
+          blank: true,
+          choices: { '': 'ATLAS.Common.None', top: 'ROLLCALL.Dock.Edge.Top', bottom: 'ROLLCALL.Dock.Edge.Bottom', left: 'ROLLCALL.Dock.Edge.Left', right: 'ROLLCALL.Dock.Edge.Right' }
+        })
+      ],
+      [K.MOVEMENT_USED, toggle()],
+      [K.TARGET_ICONS, toggle()]
+    ],
+    combatTab: [
+      [K.COMBAT_TAB, toggle(), RELOAD],
+      [
+        K.COMBAT_TAB_DETAIL,
+        new SchemaField(
+          Object.fromEntries(
+            ['defence', 'saves', 'traits', 'legendary', 'magic']
+              .filter((line) => line !== 'legendary' || adapter.provides.legendaryActions)
+              .map((line) => [line, new BooleanField({ label: `ROLLCALL.Settings.CombatTabDetail.${adapter.detailLabels ?? 'dnd5e'}.${line}`, initial: true })])
+          )
+        )
+      ],
+      [K.DAMAGE_LOG, toggle(), RELOAD]
+    ],
+    privacy: [
+      [K.PRIVACY_ENABLED, toggle(true), RELOAD],
+      [
+        K.PRIVACY_RULES,
+        new SchemaField(
+          {
+            friendly: privacyRuleField('TOKEN.DISPOSITION.FRIENDLY', { name: true, health: 'exact', initiative: true, effects: false }),
+            neutral: privacyRuleField('TOKEN.DISPOSITION.NEUTRAL', { name: true, health: 'estimate', initiative: true, effects: false }),
+            hostile: privacyRuleField('TOKEN.DISPOSITION.HOSTILE', { name: false, health: 'estimate', initiative: false, effects: false }),
+            secret: privacyRuleField('TOKEN.DISPOSITION.SECRET', { name: false, health: 'hidden', initiative: false, effects: false })
+          },
+          { label: 'ROLLCALL.Settings.PrivacyRules.Disposition' }
+        ),
+        { hint: undefined }
+      ],
+      [K.NAME_MASK, new StringField({ initial: '' }), { placeholder: 'ROLLCALL.Privacy.Unknown' }],
+      [K.HIDE_UNTIL_SEEN, toggle()],
+      [K.INTRODUCTIONS, toggle(), RELOAD],
+      [K.INTRODUCE_WHO, select('hidden', choicesOf(K.INTRODUCE_WHO, ['none', 'bosses', 'hidden', 'unknown']))],
+      [K.SOUND_INTRODUCTION, sound()],
+      [K.DEATH_SAVE_MODE, select('public', () => Object.fromEntries(['public', 'gm', 'blind', 'self'].map((mode) => [mode, CONFIG.ChatMessage.modes[mode].label])))],
+      [
+        K.HEALTH_BUCKETS,
+        new SchemaField({
+          buckets: new ArrayField(
+            new SchemaField({
+              label: new StringField({ label: 'ATLAS.Common.Label', required: true, blank: true, initial: '' }),
+              threshold: new NumberField({ label: 'ROLLCALL.Health.Threshold', required: true, nullable: false, integer: true, min: 0, max: 100, initial: 100 }),
+              color: new ColorField({ label: 'ATLAS.Common.Color', nullable: true, initial: null })
+            }),
+            {
+              initial: [
+                { label: 'ROLLCALL.Health.Bucket.Down', threshold: 0, color: '#6e0d0d' },
+                { label: 'ROLLCALL.Health.Bucket.NearDeath', threshold: 10, color: '#a3201c' },
+                { label: 'ROLLCALL.Health.Bucket.Critical', threshold: 25, color: '#cc4425' },
+                { label: 'ROLLCALL.Health.Bucket.Battered', threshold: 40, color: '#dd7429' },
+                { label: 'ROLLCALL.Health.Bucket.Bloodied', threshold: 50, color: '#e0a02e' },
+                { label: 'ROLLCALL.Health.Bucket.Wounded', threshold: 65, color: '#d4c234' },
+                { label: 'ROLLCALL.Health.Bucket.Bruised', threshold: 80, color: '#a9c23a' },
+                { label: 'ROLLCALL.Health.Bucket.Scratched', threshold: 99, color: '#79b83f' },
+                { label: 'ROLLCALL.Health.Bucket.Unharmed', threshold: 100, color: '#3fa34d' }
+              ]
+            }
+          )
+        })
+      ],
+      [K.HEALTH_CANVAS, displayMode('hover')],
+      [K.HEALTH_TARGETS, several(['friendly', 'neutral', 'hostile'], choicesOf(K.HEALTH_TARGETS, ['players', 'friendly', 'neutral', 'hostile']))],
+      [K.HEALTH_SCALE, range(1, 0.5, 3, 0.05), USER]
+    ],
+    reminders: [
+      [K.REMINDERS_ENABLED, toggle(true), RELOAD],
+      [K.REMINDER_BANNER, toggle(true)],
+      [K.REMINDER_ON_DECK, toggle(true)],
+      [K.REMINDER_PAN, toggle(), CLIENT],
+      [K.SELECT_ACTIVE_TOKEN, toggle(true), CLIENT],
+      [K.LEGENDARY_PROMPT, toggle()],
+      [K.SOUND_YOUR_TURN, sound()],
+      [K.SOUND_NEXT_UP, sound()],
+      [K.SOUND_START_ENCOUNTER, sound()],
+      [K.SOUND_FILES, new ObjectField({ initial: {} }), STORED.world],
+      [K.SOUND_ROUND, sound()],
+      [K.OPEN_NPC_SHEET, toggle()],
+      [K.NPC_SHEET_POSITION, new SchemaField(Object.fromEntries(['left', 'top', 'width', 'height'].map((side) => [side, new NumberField({ nullable: true, initial: null })]))), STORED.client],
+      [K.CLEAR_TARGETS, toggle()],
+      [K.TURN_CHAT, toggle()],
+      [K.TURN_DURATION, new NumberField({ initial: 60, min: 0, integer: true })],
+      [K.TURN_EXPIRY, select('nothing', { nothing: 'ATLAS.Common.None', nudge: 'ROLLCALL.Nudge.Action', endTurn: 'COMBAT.TurnEnd' }), RELOAD]
+    ],
+    initiative: [
+      [K.INITIATIVE_ENABLED, toggle(true), RELOAD],
+      [
+        K.INITIATIVE_MODE,
+        new StringField({
+          initial: 'standard',
+          choices: {
+            standard: 'ROLLCALL.Initiative.Mode.Standard',
+            side: 'ROLLCALL.Initiative.Mode.Side',
+            zipper: 'ROLLCALL.Initiative.Mode.Zipper',
+            popcorn: 'ROLLCALL.Initiative.Mode.Popcorn'
+          }
+        }),
+        RELOAD
+      ],
+      [K.INITIATIVE_REVERSE, toggle()],
+      [K.FACE_OFF_ROLL, new StringField({ initial: '1d20' })],
+      [K.FACE_OFF_ROLLER, new StringField({ initial: 'random', choices: { random: 'ROLLCALL.Initiative.FaceOff.Roller.Random', gm: 'ROLLCALL.Initiative.FaceOff.Roller.GM' } })],
+      [K.HIDDEN_PICK_CHANCE, range(0, 0, 100, 5, { integer: true, nullable: false })],
+      [K.SIDE_NAME_ALLIES, new StringField({ initial: '' }), { placeholder: () => defaultSideName('allies') }],
+      [K.SIDE_NAME_ENEMIES, new StringField({ initial: '' }), { placeholder: () => defaultSideName('enemies') }],
+      [K.INITIATIVE_AUTO_ROLL, toggle()],
+      [K.INITIATIVE_GROUP, toggle()],
+      [K.INITIATIVE_REROLL, toggle()],
+      [K.INITIATIVE_CONFIRM, toggle(true)],
+      [
+        K.INITIATIVE_SETUP_ORDER,
+        select('unrolled', {
+          unrolled: 'ROLLCALL.Settings.InitiativeSetupOrder.Unrolled',
+          joined: 'ROLLCALL.Settings.InitiativeSetupOrder.Joined',
+          initiative: 'ROLLCALL.Settings.InitiativeSetupOrder.Initiative'
+        })
+      ]
+    ],
+    encounter: [
+      [K.ENCOUNTER_ENABLED, toggle(true), RELOAD],
+      [K.VS_SCREEN, toggle(true), RELOAD],
+      [K.BOSS_PICKER, toggle()],
+      [K.LINK_SCENE, toggle(true), RELOAD],
+      [K.BULK_ADD_ENABLED, toggle(), RELOAD],
+      [K.MOVE_LOCK, toggle()],
+      [K.LOCK_HUD_REMOVAL, toggle()],
+      [
+        K.DEFEATED_NPCS,
+        select('keep', { keep: 'ROLLCALL.Settings.DefeatedNpcs.Keep', dock: 'ROLLCALL.Settings.DefeatedNpcs.Dock', everywhere: 'ROLLCALL.Settings.DefeatedNpcs.Everywhere' }),
+        adapter.defeatedHint ? { hint: adapter.defeatedHint } : {}
+      ],
+      [K.AUTO_DEFEAT, toggle(), RELOAD],
+      [K.AUTO_DEFEAT_THRESHOLD, new NumberField({ initial: 0, integer: true, nullable: false })],
+      [K.AUTO_DEFEAT_NPC_ONLY, toggle()],
+      [K.ROUND_EVENTS_ENABLED, toggle(), RELOAD],
+      [K.LAIR_PROMPT, toggle()],
+      [K.VICTORY_SCREEN, toggle(), RELOAD],
+      [K.SOUND_VICTORY, sound()],
+      [K.ENCOUNTER_STATS, toggle(), RELOAD],
+      [K.RECAP_CHAT_AWARDS, several(awardIds.slice(0, 6), awards)],
+      [K.RECAP_SPOTLIGHTS, several(awardIds.slice(0, 3), awards)],
+      [K.AWARD_XP, toggle()],
+      [K.DOWN_NOTICE, toggle()],
+      [K.MASSIVE_DAMAGE_NOTICE, toggle()],
+      [K.EXHAUSTION_ON_DROP, toggle(), RELOAD]
+    ],
+    rollBar: [
+      [K.ROLL_BAR, toggle(), RELOAD],
+      [K.ROLL_BAR_DISPOSITIONS, several([], Object.fromEntries(Object.entries(CONST.TOKEN_DISPOSITIONS).map(([key, value]) => [String(value), `TOKEN.DISPOSITION.${key}`])))],
+      [K.ROLL_BAR_VERTICAL, toggle(), CLIENT_PANEL],
+      [K.ROLL_BAR_POSITION, new ObjectField({ nullable: true, initial: null }), STORED.client],
+      [K.ROLL_BAR_SCALE, range(1, 0.5, 2, 0.05), CLIENT_PANEL],
+      [K.ROLL_BAR_MINIMIZE, select('always', { always: 'ATLAS.Common.Always', outOfCombat: 'ROLLCALL.Settings.RollBarMinimize.OutOfCombat', never: 'ROLLCALL.Dock.Mode.Never' }), CLIENT_PANEL],
+      [K.ROLL_BAR_EXPAND_DELAY, range(1500, 0, 5000, 250), CLIENT_PANEL],
+      [K.ROLL_BAR_SHOW_STATS, new StringField({ choices: { hover: 'ROLLCALL.Settings.RollBarShowStats.Hover', always: 'ROLLCALL.Settings.RollBarShowStats.Always' }, initial: 'hover' }), CLIENT_PANEL],
+      [
+        K.ROLL_BAR_STATS,
+        new SchemaField({
+          stats: new ArrayField(
+            new SchemaField({
+              label: new StringField({ label: 'ATLAS.Common.Label', required: true, blank: true, initial: '' }),
+              icon: new StringField({ label: 'ROLLCALL.RollBar.StatIcon', required: true, blank: true, initial: 'fa-solid fa-circle' }),
+              path: new StringField({ label: 'ROLLCALL.RollBar.StatPath', required: true, blank: true, initial: '' })
+            }),
+            { initial: adapter.barStats }
+          )
+        }),
+        CLIENT_PANEL
+      ],
+      [K.REQUEST_DEFAULTS, new ObjectField({ initial: {} }), STORED.client],
+      [K.INITIATIVE_REQUEST_AUTO, toggle()],
+      [K.DEATH_SAVE_PROMPT, toggle()],
+      [K.REQUEST_BYPASS_DIALOG, toggle()],
+      [K.REQUEST_GROUP_ROLL_ONCE, toggle()],
+      [K.SOUND_REQUEST, sound()],
+      [K.REQUEST_DELETE_GRABBED, toggle()],
+      [K.REQUEST_TAKE_OVER_ENRICHERS, toggle(), RELOAD]
+    ],
+    cover: [
+      [K.COVER, toggle(), RELOAD],
+      [K.COVER_COMBAT_ONLY, toggle()],
+      [K.COVER_IGNORE_AREAS, select('none', choicesOf(K.COVER_IGNORE_AREAS, ['none', 'ranged', 'all']))],
+      [K.COVER_WALL_TYPE, select('move', choicesOf(K.COVER_WALL_TYPE, ['move', 'sight']))],
+      [K.COVER_FROM_CREATURES, select('1', adapter.coverLevels)],
+      [K.COVER_IGNORE_FRIENDLY, toggle()],
+      [K.COVER_DEAD_CREATURES, toggle()],
+      [K.COVER_PRONE, select('full', choicesOf(K.COVER_PRONE, ['full', 'smaller', 'half', 'ignore']))],
+      [K.COVER_ALGORITHM, select('corners', choicesOf(K.COVER_ALGORITHM, ['corners', 'center']))],
+      [K.COVER_HALF_AT, range(5, 5, 95, 5)],
+      [K.COVER_THREE_QUARTERS_AT, range(65, 5, 95, 5)],
+      [K.COVER_HINTS, select('cover', choicesOf(K.COVER_HINTS, ['never', 'cover', 'always']))],
+      [K.COVER_CHANGE_MARKER, toggle()],
+      [K.COVER_DEBUG, toggle(), CLIENT_PANEL]
+    ],
+    focus: [
+      [K.FOCUS_ENABLED, toggle(), RELOAD],
+      [K.FOCUS_OPT_OUT, toggle(), CLIENT],
+      [K.HIDE_COMBAT_TAB, toggle()],
+      [K.FOCUS_AREAS, new ArrayField(new StringField({ blank: false }), { initial: [] })],
+      [K.FOCUS_SELECTORS, new StringField({ initial: '', blank: true }), { elementType: 'textarea' }],
+      [K.FOCUS_CHAT_TAB, toggle()],
+      [K.FOCUS_CLOSE_SHEETS, toggle()]
+    ],
+    canvas: [
+      [K.CANVAS_AIDS_ENABLED, toggle(true), RELOAD],
+      [K.SUMMON_LINES, select('never', { never: 'ROLLCALL.Dock.Mode.Never', hover: 'ROLLCALL.Dock.Mode.Hover', always: 'ROLLCALL.Settings.SummonLines.Turn' }), RELOAD],
+      [K.TARGET_LINES, displayMode('always'), RELOAD],
+      [K.TARGET_LINES_GM, toggle(true)],
+      [K.TURN_ORIGIN, displayMode('never'), RELOAD],
+      [K.FOOTPRINTS, toggle()],
+      [K.DAMAGE_NUMBERS, select('off', choicesOf(K.DAMAGE_NUMBERS, ['off', ...(adapter.provides.damageNumbers ? ['system'] : []), 'rollcall'])), RELOAD]
+    ],
+    blood: [
+      [K.BLOOD_SPLATTER, toggle(), RELOAD],
+      [K.BLOOD_ON_DEVICE, toggle(true), CLIENT],
+      [K.BLOOD_COMBAT_ONLY, toggle(true)],
+      [K.BLOOD_THRESHOLD, range(0, 0, 100, 5)],
+      [K.BLOOD_SCALE, range(1.25, 0.25, 3, 0.05)],
+      [K.BLOOD_COLOR, new ColorField({ nullable: false, initial: '#9b0a0a' })],
+      [K.BLOOD_TRAILS, toggle()],
+      [K.BLOOD_CLEANUP, select('permanent', choicesOf(K.BLOOD_CLEANUP, ['permanent', 'encounter', 'fade']))]
+    ],
+    markers: [
+      [K.MARKERS_ENABLED, toggle(), RELOAD],
+      [K.MARKER_FRAMES, new SchemaField({ ...Object.fromEntries(Object.entries(MARKER_KINDS).map(([id, kind]) => [id, markerField(id, kind)])), next: upNextField() })],
+      [K.MARKER_PLAYERS, new ObjectField({ initial: {} }), STORED.world],
+      [K.MARKER_SCALE, range(1, 0.25, 3, 0.05)],
+      [K.MARKER_OPACITY, range(1, 0.1, 1, 0.05)],
+      [K.MARKER_LAYER, select('under', choicesOf(K.MARKER_LAYER, ['under', 'over']))],
+      [K.MARKER_OFFSET, new SchemaField({ x: range(0, -2, 2, 0.05, { label: 'ROLLCALL.Markers.OffsetX' }), y: range(0, -2, 2, 0.05, { label: 'ROLLCALL.Markers.OffsetY' }) })],
+      [K.MARKER_SPEED, range(1, 0, 5, 0.1)],
+      [K.MARKER_REVERSE, toggle()],
+      [K.MARKER_HIDE_DEFEATED, toggle()],
+      [K.MARKER_HIDE_MOVING, toggle()],
+      [K.MARKER_HIDE_AFTER_MOVE, toggle()]
+    ],
+    bosses: [
+      [K.BOSS_BAR, toggle(), RELOAD],
+      [K.BOSS_BAR_ON_DEVICE, toggle(true), CLIENT],
+      [K.BOSS_BAR_BLOOD, toggle()],
+      [K.BOSS_BAR_POSITION, new ObjectField({ nullable: true, initial: null }), STORED.user],
+      [K.SOUND_BOSS_DEFEATED, sound()]
+    ],
+    bigMoments: [
+      [K.BIG_MOMENTS, toggle(), RELOAD],
+      [K.BIG_MOMENTS_WHO, select('pcs', choicesOf(K.BIG_MOMENTS_WHO, ['none', 'pcs', 'allies', 'bosses', 'everyone']))],
+      [K.BIG_MOMENTS_ROLLS, several(['attack', 'death'], { ...choicesOf(K.BIG_MOMENTS_ROLLS, ['attack', 'death', 'save', 'check']), death: adapter.deathSavesLabel })],
+      [K.BIG_MOMENTS_ON_DEVICE, toggle(true), CLIENT],
+      [K.SOUND_NAT20, sound()],
+      [K.SOUND_NAT1, sound()]
+    ]
+  };
+}
+
+/**
+ * Register one setting. Its name and hint keys follow from its key.
+ * @param {string} key Setting key.
+ * @param {foundry.data.fields.DataField} type Its field.
+ * @param {object} [options] Registration options.
+ * @param {boolean} [options.stored] Leave out the name and hint.
+ */
+function register(key, type, { stored, ...options } = {}) {
+  const prefix = adapterFor(game.system.id).settingLabels[key] ?? labelOf(key);
+  const label = stored ? {} : { name: `${prefix}.Name`, hint: `${prefix}.Hint` };
+  game.settings.register(MODULE.ID, key, { ...label, scope: 'world', config: false, type, ...options });
+}
+
+/**
+ * Leave settings that don't apply in this world out of the settings panel.
+ * @param {object} adapter The active system adapter.
+ */
+function hideUnusable(adapter) {
+  const { provides } = adapter;
+  const hide = (...keys) => keys.forEach((key) => RollCallSettings.hidden.add(key));
+  if (!provides.summons) hide(K.SUMMON_LINES);
+  if (!provides.legendaryActions) hide(K.LEGENDARY_PROMPT, K.LAIR_PROMPT);
+  if (!provides.massiveDamage) hide(K.MASSIVE_DAMAGE_NOTICE);
+  if (!provides.exhaustion) hide(K.EXHAUSTION_ON_DROP);
+  if (!provides.groupedTokens) hide(K.REQUEST_GROUP_ROLL_ONCE);
+  if (!provides.requestLinks) hide(K.REQUEST_TAKE_OVER_ENRICHERS);
+  if (!adapter.canAwardXP()) hide(K.AWARD_XP);
+  if (provides.groupRoll) hide(K.INITIATIVE_GROUP);
+  if (provides.autoDefeat) hide(K.AUTO_DEFEAT, K.AUTO_DEFEAT_THRESHOLD, K.AUTO_DEFEAT_NPC_ONLY);
+  if (!provides.deathSaves) hide(K.DEATH_SAVE_MODE, K.DEATH_SAVE_PROMPT);
+  if (!provides.cover) hide(K.COVER, ...MODULE.SUITES.COVER.keys);
+  if (!provides.coverRolls) hide(K.COVER_IGNORE_AREAS, K.COVER_HINTS, K.COVER_CHANGE_MARKER);
+  if (!provides.bigMoments) hide(K.BIG_MOMENTS, ...MODULE.SUITES.BIG_MOMENTS.keys);
+  if (!adapter.detailLabels) hide(K.COMBAT_TAB_DETAIL);
+}
+
+/** Register all module settings and the settings panel. */
 export function registerSettings() {
-  const r = (namespace, key, data) => game.settings.register(namespace, key, data.scope === 'world' ? { ...data, config: false } : data);
-  const isDnd5e = game.system.id === 'dnd5e';
-  for (const key of isDnd5e ? [MODULE.SETTINGS.INITIATIVE_GROUP, MODULE.SETTINGS.AUTO_DEFEAT] : [MODULE.SETTINGS.SUMMON_LINES]) RollCallSettings.hidden.add(key);
-  game.settings.registerMenu(MODULE.ID, MODULE.SETTINGS.SETTINGS_PANEL, {
+  const adapter = adapterFor(game.system.id);
+  game.settings.registerMenu(MODULE.ID, K.SETTINGS_PANEL, {
     name: 'ROLLCALL.Settings.Panel.Name',
     hint: 'ROLLCALL.Settings.Panel.Hint',
     label: 'ROLLCALL.Settings.Panel.Label',
@@ -52,488 +565,51 @@ export function registerSettings() {
     type: RollCallSettings,
     restricted: false
   });
+  for (const setting of Object.values(settingsTable(adapter)).flat()) register(...setting);
+  migrateDockArt();
+  Hooks.once('ready', onReady);
+}
 
-  r(MODULE.ID, MODULE.SETTINGS.DOCK_ENABLED, {
-    name: 'ROLLCALL.Settings.DockEnabled.Name',
-    hint: 'ROLLCALL.Settings.DockEnabled.Hint',
-    scope: 'world',
-    requiresReload: true,
-    type: new BooleanField({ initial: true })
-  });
-  r(MODULE.ID, MODULE.SETTINGS.CARD_ELEMENTS, {
-    name: 'ROLLCALL.Settings.CardElements.Name',
-    hint: 'ROLLCALL.Settings.CardElements.Hint',
-    scope: 'world',
-    type: new SchemaField({
-      name: displayModeField('ATLAS.Common.Name', 'always'),
-      health: displayModeField('ROLLCALL.Dock.Element.Health', 'always'),
-      initiative: displayModeField('ROLLCALL.Dock.Element.Initiative', 'always'),
-      effects: displayModeField('ROLLCALL.Dock.Element.Effects', 'never')
-    })
-  });
-  r(MODULE.ID, MODULE.SETTINGS.DOCK_HIDDEN, {
-    name: 'ROLLCALL.Settings.DockHidden.Name',
-    hint: 'ROLLCALL.Settings.DockHidden.Hint',
-    scope: 'client',
-    config: true,
-    type: new BooleanField({ initial: false })
-  });
-  r(MODULE.ID, MODULE.SETTINGS.DOCK_VIEW, {
-    name: 'ROLLCALL.Settings.DockView.Name',
-    hint: 'ROLLCALL.Settings.DockView.Hint',
-    scope: 'client',
-    config: true,
-    type: new StringField({ initial: 'blade', required: true, blank: false, choices: { blade: 'ROLLCALL.View.Blade', codex: 'ROLLCALL.View.Codex' } })
-  });
-  r(MODULE.ID, MODULE.SETTINGS.DOCK_ORDER, {
-    name: 'ROLLCALL.Settings.DockOrder.Name',
-    hint: 'ROLLCALL.Settings.DockOrder.Hint',
-    scope: 'world',
-    type: new StringField({
-      initial: 'view',
-      required: true,
-      blank: false,
-      choices: { view: 'ROLLCALL.Settings.DockOrder.View', activeFirst: 'ROLLCALL.Settings.DockOrder.ActiveFirst', fixed: 'ROLLCALL.Settings.DockOrder.Fixed' }
-    })
-  });
-  r(MODULE.ID, MODULE.SETTINGS.DOCK_ART, {
-    name: 'ROLLCALL.Settings.DockArt.Name',
-    hint: 'ROLLCALL.Settings.DockArt.Hint',
-    scope: 'client',
-    config: true,
-    type: new StringField({ initial: 'token', required: true, blank: false, choices: { token: 'ROLLCALL.Settings.DockArt.Token', portrait: 'ROLLCALL.Settings.DockArt.Portrait' } })
-  });
-  r(MODULE.ID, MODULE.SETTINGS.DOCK_MINIMAL, {
-    name: 'ROLLCALL.Settings.DockMinimal.Name',
-    hint: 'ROLLCALL.Settings.DockMinimal.Hint',
-    scope: 'client',
-    config: true,
-    type: new BooleanField({ initial: false })
-  });
-  r(MODULE.ID, MODULE.SETTINGS.DOCK_LOCKED, {
-    name: 'ROLLCALL.Settings.DockLocked.Name',
-    hint: 'ROLLCALL.Settings.DockLocked.Hint',
-    scope: 'world',
-    type: new BooleanField({ initial: false })
-  });
-  r(MODULE.ID, MODULE.SETTINGS.DOCK_PLAYER_VISIBILITY, {
-    name: 'ROLLCALL.Settings.DockPlayerVisibility.Name',
-    hint: 'ROLLCALL.Settings.DockPlayerVisibility.Hint',
-    scope: 'world',
-    type: new StringField({
-      initial: 'showCombat',
-      required: true,
-      blank: false,
-      choices: { showCombat: 'ROLLCALL.Settings.DockPlayerVisibility.Combat', showEncounter: 'ROLLCALL.Settings.DockPlayerVisibility.Encounter' }
-    })
-  });
-  r(MODULE.ID, MODULE.SETTINGS.DOCK_PLACEMENT, {
-    scope: 'user',
-    config: false,
-    type: new SchemaField({
-      edge: new StringField({ initial: 'top', choices: ['top', 'bottom', 'left', 'right', 'float'] }),
-      offset: new NumberField({ initial: 0.5, min: 0, max: 1 }),
-      x: new NumberField({ initial: 0.5, min: 0, max: 1 }),
-      y: new NumberField({ initial: 0.5, min: 0, max: 1 }),
-      vertical: new BooleanField({ initial: false })
-    })
-  });
-  r(MODULE.ID, MODULE.SETTINGS.DOCK_SCALE, {
-    name: 'ROLLCALL.Settings.DockScale.Name',
-    hint: 'ROLLCALL.Settings.DockScale.Hint',
-    scope: 'user',
-    config: true,
-    type: new NumberField({ initial: 1, min: 0.5, max: 1.5, step: 0.05 })
-  });
-  r(MODULE.ID, MODULE.SETTINGS.DOCK_TEXT_SCALE, {
-    name: 'ROLLCALL.Settings.DockTextScale.Name',
-    hint: 'ROLLCALL.Settings.DockTextScale.Hint',
-    scope: 'user',
-    config: true,
-    type: new NumberField({ initial: 1, min: 0.75, max: 1.5, step: 0.05 })
-  });
-  r(MODULE.ID, MODULE.SETTINGS.DOCK_MAX_LENGTH, {
-    name: 'ROLLCALL.Settings.DockMaxLength.Name',
-    hint: 'ROLLCALL.Settings.DockMaxLength.Hint',
-    scope: 'user',
-    config: true,
-    type: new NumberField({ initial: 0, min: 0, max: 100, step: 5, integer: true })
-  });
-  r(MODULE.ID, MODULE.SETTINGS.DOCK_CENTERED, {
-    name: 'ROLLCALL.Settings.DockCentered.Name',
-    hint: 'ROLLCALL.Settings.DockCentered.Hint',
-    scope: 'user',
-    config: true,
-    type: new BooleanField({ initial: false })
-  });
-  r(MODULE.ID, MODULE.SETTINGS.DOCK_TUCK, {
-    name: 'ROLLCALL.Settings.DockTuck.Name',
-    hint: 'ROLLCALL.Settings.DockTuck.Hint',
-    scope: 'client',
-    config: true,
-    type: new StringField({
-      initial: 'off',
-      required: true,
-      blank: false,
-      choices: { off: 'ROLLCALL.Settings.DockTuck.Off', crowded: 'ROLLCALL.Settings.DockTuck.Crowded', always: 'ROLLCALL.Settings.DockTuck.Always' }
-    })
-  });
-  r(MODULE.ID, MODULE.SETTINGS.DOCK_STACKS, {
-    name: 'ROLLCALL.Settings.DockStacks.Name',
-    hint: 'ROLLCALL.Settings.DockStacks.Hint',
-    scope: 'world',
-    type: new BooleanField({ initial: true })
-  });
-  r(MODULE.ID, MODULE.SETTINGS.DOCK_FORCED_EDGE, {
-    name: 'ROLLCALL.Settings.DockForcedEdge.Name',
-    hint: 'ROLLCALL.Settings.DockForcedEdge.Hint',
-    scope: 'world',
-    type: new StringField({
-      initial: '',
-      blank: true,
-      choices: { '': 'ATLAS.Common.None', top: 'ROLLCALL.Dock.Edge.Top', bottom: 'ROLLCALL.Dock.Edge.Bottom', left: 'ROLLCALL.Dock.Edge.Left', right: 'ROLLCALL.Dock.Edge.Right' }
-    })
-  });
+/**
+ * Hide settings the system can't use, and register per-creature-type settings.
+ * @param {object} adapter The active system adapter.
+ */
+export function registerTypeSettings(adapter) {
+  hideUnusable(adapter);
+  const types = Object.entries(adapter.creatureTypes());
+  const fields = types.map(([id, label]) => [id, new SchemaField({ color: new ColorField({ label: 'ATLAS.Common.Color', nullable: true, initial: TYPE_BLOOD[id] ?? null }) }, { label })]);
+  register(K.BLOOD_TYPE_COLORS, new SchemaField(Object.fromEntries(fields), { label: 'ROLLCALL.Settings.BloodTypeColors.Name' }));
+  if (!types.length) RollCallSettings.hidden.add(K.BLOOD_TYPE_COLORS);
+}
 
-  r(MODULE.ID, MODULE.SETTINGS.TURN_DURATION, {
-    name: 'ROLLCALL.Settings.TurnDuration.Name',
-    hint: 'ROLLCALL.Settings.TurnDuration.Hint',
-    scope: 'world',
-    type: new NumberField({ initial: 60, min: 0, max: 600, step: 5, integer: true })
-  });
-  r(MODULE.ID, MODULE.SETTINGS.TURN_EXPIRY, {
-    name: 'ROLLCALL.Settings.TurnExpiry.Name',
-    hint: 'ROLLCALL.Settings.TurnExpiry.Hint',
-    scope: 'world',
-    type: new StringField({
-      initial: 'nothing',
-      required: true,
-      blank: false,
-      choices: { nothing: 'ATLAS.Common.None', nudge: 'ROLLCALL.Nudge.Action', endTurn: 'COMBAT.TurnEnd' }
-    }),
-    requiresReload: true
-  });
+/** Turn a player's Hide Dock off, for when the GM locks the dock. */
+function unhideDock() {
+  if (!game.user.isGM && game.settings.get(MODULE.ID, K.DOCK_HIDDEN)) game.settings.set(MODULE.ID, K.DOCK_HIDDEN, false);
+}
 
-  r(MODULE.ID, MODULE.SETTINGS.PRIVACY_ENABLED, {
-    name: 'ROLLCALL.Settings.PrivacyEnabled.Name',
-    hint: 'ROLLCALL.Settings.PrivacyEnabled.Hint',
-    scope: 'world',
-    requiresReload: true,
-    type: new BooleanField({ initial: true })
-  });
-  r(MODULE.ID, MODULE.SETTINGS.PRIVACY_RULES, {
-    name: 'ROLLCALL.Settings.PrivacyRules.Name',
-    hint: 'ROLLCALL.Settings.PrivacyRules.Hint',
-    scope: 'world',
-    type: new SchemaField({
-      friendly: privacyRuleField('TOKEN.DISPOSITION.FRIENDLY', { name: true, health: 'exact', initiative: true, effects: true }),
-      neutral: privacyRuleField('TOKEN.DISPOSITION.NEUTRAL', { name: true, health: 'estimate', initiative: true, effects: true }),
-      hostile: privacyRuleField('TOKEN.DISPOSITION.HOSTILE', { name: false, health: 'estimate', initiative: true, effects: false }),
-      secret: privacyRuleField('TOKEN.DISPOSITION.SECRET', { name: false, health: 'hidden', initiative: false, effects: false })
-    })
-  });
-  r(MODULE.ID, MODULE.SETTINGS.NAME_MASK, {
-    name: 'ROLLCALL.Settings.NameMask.Name',
-    hint: 'ROLLCALL.Settings.NameMask.Hint',
-    scope: 'world',
-    type: new StringField({
-      initial: 'generic',
-      required: true,
-      blank: false,
-      choices: { generic: 'ROLLCALL.Privacy.Mask.Generic', token: 'ROLLCALL.Privacy.Mask.Token', actor: 'ROLLCALL.Privacy.Mask.Actor' }
-    })
-  });
-  r(MODULE.ID, MODULE.SETTINGS.HIDE_UNTIL_SEEN, {
-    name: 'ROLLCALL.Settings.HideUntilSeen.Name',
-    hint: 'ROLLCALL.Settings.HideUntilSeen.Hint',
-    scope: 'world',
-    type: new BooleanField({ initial: false })
-  });
+/** Carry over this device's old Token or Portrait card art choice, now a checkbox. */
+function migrateDockArt() {
+  const oldArt = localStorage.getItem(`${MODULE.ID}.dockArt`);
+  if (!oldArt) return;
+  localStorage.removeItem(`${MODULE.ID}.dockArt`);
+  game.settings.set(MODULE.ID, K.DOCK_TOKEN_ART, JSON.parse(oldArt) === 'token');
+}
 
-  r(MODULE.ID, MODULE.SETTINGS.HEALTH_ESTIMATE_ENABLED, {
-    name: 'ROLLCALL.Settings.HealthEstimateEnabled.Name',
-    hint: 'ROLLCALL.Settings.HealthEstimateEnabled.Hint',
-    scope: 'world',
-    requiresReload: true,
-    type: new BooleanField({ initial: true })
-  });
-  r(MODULE.ID, MODULE.SETTINGS.HEALTH_BUCKETS, {
-    name: 'ROLLCALL.Settings.HealthBuckets.Name',
-    hint: 'ROLLCALL.Settings.HealthBuckets.Hint',
-    scope: 'world',
-    type: new SchemaField({
-      buckets: new ArrayField(
-        new SchemaField({
-          label: new StringField({ label: 'ATLAS.Common.Label', required: true, blank: true, initial: '' }),
-          threshold: new NumberField({ label: 'ROLLCALL.Health.Threshold', required: true, nullable: false, integer: true, min: 0, max: 100, initial: 100 }),
-          color: new ColorField({ label: 'ATLAS.Common.Color', nullable: true, initial: null })
-        }),
-        {
-          initial: [
-            { label: 'ROLLCALL.Health.Bucket.Down', threshold: 0 },
-            { label: 'ROLLCALL.Health.Bucket.Critical', threshold: 25 },
-            { label: 'ROLLCALL.Health.Bucket.Bloodied', threshold: 50 },
-            { label: 'ROLLCALL.Health.Bucket.Injured', threshold: 99 },
-            { label: 'ROLLCALL.Health.Bucket.Unharmed', threshold: 100 }
-          ]
-        }
-      )
-    })
-  });
-  r(MODULE.ID, MODULE.SETTINGS.HEALTH_CANVAS, {
-    name: 'ROLLCALL.Settings.HealthCanvas.Name',
-    hint: 'ROLLCALL.Settings.HealthCanvas.Hint',
-    scope: 'world',
-    type: displayModeField(undefined, 'hover')
-  });
-  r(MODULE.ID, MODULE.SETTINGS.HEALTH_BARS, {
-    name: 'ROLLCALL.Settings.HealthBars.Name',
-    hint: 'ROLLCALL.Settings.HealthBars.Hint',
-    scope: 'world',
-    type: new StringField({ initial: 'default', required: true, blank: false, choices: { default: 'ATLAS.Common.Default', hover: 'ROLLCALL.Dock.Mode.Hover', always: 'ATLAS.Common.Always' } })
-  });
-  r(MODULE.ID, MODULE.SETTINGS.HEALTH_SCALE, {
-    name: 'ROLLCALL.Settings.HealthScale.Name',
-    hint: 'ROLLCALL.Settings.HealthScale.Hint',
-    scope: 'user',
-    config: true,
-    type: new NumberField({ initial: 1, min: 0.5, max: 3, step: 0.05 })
-  });
-
-  r(MODULE.ID, MODULE.SETTINGS.REMINDERS_ENABLED, {
-    name: 'ROLLCALL.Settings.RemindersEnabled.Name',
-    hint: 'ROLLCALL.Settings.RemindersEnabled.Hint',
-    scope: 'world',
-    requiresReload: true,
-    type: new BooleanField({ initial: true })
-  });
-  r(MODULE.ID, MODULE.SETTINGS.REMINDER_BANNER, {
-    name: 'ROLLCALL.Settings.ReminderBanner.Name',
-    hint: 'ROLLCALL.Settings.ReminderBanner.Hint',
-    scope: 'client',
-    config: true,
-    type: new BooleanField({ initial: true })
-  });
-  r(MODULE.ID, MODULE.SETTINGS.REMINDER_ON_DECK, {
-    name: 'ROLLCALL.Settings.ReminderOnDeck.Name',
-    hint: 'ROLLCALL.Settings.ReminderOnDeck.Hint',
-    scope: 'client',
-    config: true,
-    type: new BooleanField({ initial: false })
-  });
-  r(MODULE.ID, MODULE.SETTINGS.REMINDER_GLOW, {
-    name: 'ROLLCALL.Settings.ReminderGlow.Name',
-    hint: 'ROLLCALL.Settings.ReminderGlow.Hint',
-    scope: 'client',
-    config: true,
-    type: new BooleanField({ initial: true })
-  });
-  r(MODULE.ID, MODULE.SETTINGS.REMINDER_PAN, {
-    name: 'ROLLCALL.Settings.ReminderPan.Name',
-    hint: 'ROLLCALL.Settings.ReminderPan.Hint',
-    scope: 'client',
-    config: true,
-    type: new BooleanField({ initial: false })
-  });
-  r(MODULE.ID, MODULE.SETTINGS.SELECT_ACTIVE_TOKEN, {
-    name: 'ROLLCALL.Settings.SelectActiveToken.Name',
-    hint: 'ROLLCALL.Settings.SelectActiveToken.Hint',
-    scope: 'client',
-    config: true,
-    type: new BooleanField({ initial: true })
-  });
-  r(MODULE.ID, MODULE.SETTINGS.ON_DECK_MARKER, {
-    name: 'ROLLCALL.Settings.OnDeckMarker.Name',
-    hint: 'ROLLCALL.Settings.OnDeckMarker.Hint',
-    scope: 'world',
-    type: new StringField({
-      initial: 'arc',
-      required: true,
-      blank: false,
-      choices: { off: 'ATLAS.Common.Off', arc: 'ROLLCALL.Settings.OnDeckMarker.Arc', ring: 'ROLLCALL.Settings.OnDeckMarker.Ring' }
-    })
-  });
-  r(MODULE.ID, MODULE.SETTINGS.ON_DECK_LABEL, {
-    name: 'ROLLCALL.Settings.OnDeckLabel.Name',
-    hint: 'ROLLCALL.Settings.OnDeckLabel.Hint',
-    scope: 'world',
-    type: new StringField({ initial: 'blade', required: true, blank: false, choices: { off: 'ATLAS.Common.Off', blade: 'ROLLCALL.View.Blade', codex: 'ROLLCALL.View.Codex' } })
-  });
-  r(MODULE.ID, MODULE.SETTINGS.ON_DECK_FONT_COLOR, {
-    name: 'ROLLCALL.Settings.OnDeckFontColor.Name',
-    hint: 'ROLLCALL.Settings.OnDeckFontColor.Hint',
-    scope: 'world',
-    type: new ColorField({ nullable: true, initial: null })
-  });
-  r(MODULE.ID, MODULE.SETTINGS.ON_DECK_BACKGROUND_COLOR, {
-    name: 'ROLLCALL.Settings.OnDeckBackgroundColor.Name',
-    hint: 'ROLLCALL.Settings.OnDeckBackgroundColor.Hint',
-    scope: 'world',
-    type: new ColorField({ nullable: true, initial: null })
-  });
-  r(MODULE.ID, MODULE.SETTINGS.ON_DECK_OUTLINE_COLOR, {
-    name: 'ROLLCALL.Settings.OnDeckOutlineColor.Name',
-    hint: 'ROLLCALL.Settings.OnDeckOutlineColor.Hint',
-    scope: 'world',
-    type: new ColorField({ nullable: true, initial: null })
-  });
-  r(MODULE.ID, MODULE.SETTINGS.ON_DECK_IMAGE, {
-    name: 'ROLLCALL.Settings.OnDeckImage.Name',
-    hint: 'ROLLCALL.Settings.OnDeckImage.Hint',
-    scope: 'world',
-    type: new FilePathField({ categories: ['IMAGE'], nullable: true, initial: null })
-  });
-
-  r(MODULE.ID, MODULE.SETTINGS.NUDGE_ENABLED, {
-    name: 'ROLLCALL.Settings.NudgeEnabled.Name',
-    hint: 'ROLLCALL.Settings.NudgeEnabled.Hint',
-    scope: 'world',
-    requiresReload: true,
-    type: new BooleanField({ initial: true })
-  });
-
-  r(MODULE.ID, MODULE.SETTINGS.INITIATIVE_AUTO_ROLL, {
-    name: 'ROLLCALL.Settings.InitiativeAutoRoll.Name',
-    hint: 'ROLLCALL.Settings.InitiativeAutoRoll.Hint',
-    scope: 'world',
-    type: new BooleanField({ initial: false })
-  });
-  r(MODULE.ID, MODULE.SETTINGS.INITIATIVE_FREEZE, {
-    name: 'ROLLCALL.Settings.InitiativeFreeze.Name',
-    hint: 'ROLLCALL.Settings.InitiativeFreeze.Hint',
-    scope: 'world',
-    type: new BooleanField({ initial: true })
-  });
-  r(MODULE.ID, MODULE.SETTINGS.INITIATIVE_REVERSE, {
-    name: 'ROLLCALL.Settings.InitiativeReverse.Name',
-    hint: 'ROLLCALL.Settings.InitiativeReverse.Hint',
-    scope: 'world',
-    requiresReload: true,
-    type: new BooleanField({ initial: false })
-  });
-  r(MODULE.ID, MODULE.SETTINGS.INITIATIVE_GROUP, {
-    name: 'ROLLCALL.Settings.InitiativeGroup.Name',
-    hint: 'ROLLCALL.Settings.InitiativeGroup.Hint',
-    scope: 'world',
-    type: new BooleanField({ initial: true })
-  });
-  r(MODULE.ID, MODULE.SETTINGS.BULK_ADD_ENABLED, {
-    name: 'ROLLCALL.Settings.BulkAddEnabled.Name',
-    hint: 'ROLLCALL.Settings.BulkAddEnabled.Hint',
-    scope: 'world',
-    requiresReload: true,
-    type: new BooleanField({ initial: true })
-  });
-
-  r(MODULE.ID, MODULE.SETTINGS.VS_SCREEN, {
-    name: 'ROLLCALL.Settings.VsScreen.Name',
-    hint: 'ROLLCALL.Settings.VsScreen.Hint',
-    scope: 'world',
-    requiresReload: true,
-    type: new BooleanField({ initial: true })
-  });
-  r(MODULE.ID, MODULE.SETTINGS.LINK_SCENE, {
-    name: 'ROLLCALL.Settings.LinkScene.Name',
-    hint: 'ROLLCALL.Settings.LinkScene.Hint',
-    scope: 'world',
-    requiresReload: true,
-    type: new BooleanField({ initial: true })
-  });
-  r(MODULE.ID, MODULE.SETTINGS.MOVE_LOCK, {
-    name: 'ROLLCALL.Settings.MoveLock.Name',
-    hint: 'ROLLCALL.Settings.MoveLock.Hint',
-    scope: 'world',
-    type: new BooleanField({ initial: false })
-  });
-  r(MODULE.ID, MODULE.SETTINGS.LAIR_PROMPT, {
-    name: 'ROLLCALL.Settings.LairPrompt.Name',
-    hint: 'ROLLCALL.Settings.LairPrompt.Hint',
-    scope: 'world',
-    type: new BooleanField({ initial: true })
-  });
-  r(MODULE.ID, MODULE.SETTINGS.ROUND_EVENTS_ENABLED, {
-    name: 'ROLLCALL.Settings.RoundEventsEnabled.Name',
-    hint: 'ROLLCALL.Settings.RoundEventsEnabled.Hint',
-    scope: 'world',
-    requiresReload: true,
-    type: new BooleanField({ initial: true })
-  });
-  r(MODULE.ID, MODULE.SETTINGS.TARGET_ICONS, {
-    name: 'ROLLCALL.Settings.TargetIcons.Name',
-    hint: 'ROLLCALL.Settings.TargetIcons.Hint',
-    scope: 'world',
-    type: new BooleanField({ initial: true })
-  });
-  r(MODULE.ID, MODULE.SETTINGS.SUMMON_LINES, {
-    name: 'ROLLCALL.Settings.SummonLines.Name',
-    hint: 'ROLLCALL.Settings.SummonLines.Hint',
-    scope: 'world',
-    requiresReload: true,
-    type: displayModeField(undefined, 'hover')
-  });
-  r(MODULE.ID, MODULE.SETTINGS.TURN_ORIGIN, {
-    name: 'ROLLCALL.Settings.TurnOrigin.Name',
-    hint: 'ROLLCALL.Settings.TurnOrigin.Hint',
-    scope: 'world',
-    requiresReload: true,
-    type: displayModeField(undefined, 'never')
-  });
-  r(MODULE.ID, MODULE.SETTINGS.AUTO_DEFEAT, {
-    name: 'ROLLCALL.Settings.AutoDefeat.Name',
-    hint: 'ROLLCALL.Settings.AutoDefeat.Hint',
-    scope: 'world',
-    requiresReload: true,
-    type: new BooleanField({ initial: false })
-  });
-
-  r(MODULE.ID, MODULE.SETTINGS.FOCUS_ENABLED, {
-    name: 'ROLLCALL.Settings.FocusEnabled.Name',
-    hint: 'ROLLCALL.Settings.FocusEnabled.Hint',
-    scope: 'world',
-    requiresReload: true,
-    type: new BooleanField({ initial: false })
-  });
-  r(MODULE.ID, MODULE.SETTINGS.FOCUS_ELEMENTS, {
-    name: 'ROLLCALL.Settings.FocusElements.Name',
-    hint: 'ROLLCALL.Settings.FocusElements.Hint',
-    scope: 'world',
-    type: new SchemaField({
-      sceneNavigation: new BooleanField({ label: 'ROLLCALL.FocusMode.Element.SceneNavigation', initial: true }),
-      players: new BooleanField({ label: 'ROLLCALL.FocusMode.Element.Players', initial: true }),
-      sceneControls: new BooleanField({ label: 'ROLLCALL.FocusMode.Element.SceneControls', initial: true }),
-      hotbar: new BooleanField({ label: 'ROLLCALL.FocusMode.Element.Hotbar', initial: false }),
-      cameraViews: new BooleanField({ label: 'ROLLCALL.FocusMode.Element.CameraViews', initial: false }),
-      chatTab: new BooleanField({ label: 'ROLLCALL.FocusMode.Element.ChatTab', initial: true }),
-      sidebarTabs: new BooleanField({ label: 'ROLLCALL.FocusMode.Element.SidebarTabs', initial: true }),
-      closeSheets: new BooleanField({ label: 'ROLLCALL.FocusMode.Element.CloseSheets', initial: true })
-    })
-  });
-  r(MODULE.ID, MODULE.SETTINGS.FOCUS_SELECTORS, {
-    name: 'ROLLCALL.Settings.FocusSelectors.Name',
-    hint: 'ROLLCALL.Settings.FocusSelectors.Hint',
-    scope: 'world',
-    type: new StringField({ initial: '', blank: true })
-  });
-  r(MODULE.ID, MODULE.SETTINGS.FOCUS_ON_DEVICE, {
-    name: 'ROLLCALL.Settings.FocusOnDevice.Name',
-    hint: 'ROLLCALL.Settings.FocusOnDevice.Hint',
-    scope: 'client',
-    config: true,
-    type: new BooleanField({ initial: true })
-  });
-
-  r(MODULE.ID, MODULE.SETTINGS.HIDE_COMBAT_TAB, {
-    name: 'ROLLCALL.Settings.HideCombatTab.Name',
-    hint: 'ROLLCALL.Settings.HideCombatTab.Hint',
-    scope: 'world',
-    type: new BooleanField({ initial: false })
-  });
-  game.settings.registerMenu(MODULE.ID, MODULE.SETTINGS.COMBAT_CONFIG_MENU, {
-    name: 'ROLLCALL.Settings.CombatConfig.Name',
-    hint: 'ROLLCALL.Settings.CombatConfig.Hint',
-    label: 'ROLLCALL.Settings.CombatConfig.Label',
-    icon: 'fa-solid fa-swords',
-    type: foundry.applications.apps.CombatTrackerConfig,
-    restricted: false
-  });
+/**
+ * Apply the dock lock, then carry over old setting values.
+ */
+function onReady() {
+  if (game.settings.get(MODULE.ID, K.DOCK_LOCKED)) unhideDock();
+  const length = game.settings.storage.get('user').getSetting(`${MODULE.ID}.${K.DOCK_MAX_LENGTH}`, game.user.id);
+  const oldLength = Number(length?._source.value ?? 100);
+  if (oldLength < 10) game.settings.set(MODULE.ID, K.DOCK_MAX_LENGTH, oldLength ? 10 : 100);
+  if (!game.user.isGM) return;
+  const mask = { generic: '', token: '{token.name}', actor: '{actor.name}' }[game.settings.get(MODULE.ID, K.NAME_MASK)];
+  const world = game.settings.storage.get('world');
+  const upgrading = !world.getSetting(`${MODULE.ID}.${K.FOCUS_AREAS}`);
+  if (upgrading && mask !== undefined) game.settings.set(MODULE.ID, K.NAME_MASK, mask);
+  const estimates = world.getSetting(`${MODULE.ID}.healthEstimateEnabled`)?._source.value;
+  if (upgrading && estimates === 'false') game.settings.set(MODULE.ID, K.HEALTH_CANVAS, 'never');
+  const frozen = world.getSetting(`${MODULE.ID}.initiativeFreeze`)?._source.value;
+  if (frozen === 'false' && !world.getSetting(`${MODULE.ID}.${K.INITIATIVE_SETUP_ORDER}`)) game.settings.set(MODULE.ID, K.INITIATIVE_SETUP_ORDER, 'initiative');
 }

@@ -2,37 +2,60 @@ import { getAdapter, resolveAdapter } from './scripts/adapters/registry.mjs';
 import { createGlobalNamespace, RollCallAPI } from './scripts/api.mjs';
 import { MODULE } from './scripts/constants.mjs';
 import {
-  AutoDefeat,
+  BigMoments,
+  Blood,
+  BossBar,
+  BossPicker,
   BulkAdd,
-  CoreSettings,
+  ChatNames,
+  CombatSounds,
+  CombatTab,
+  CombatTweaks,
+  Cover,
+  DamageNumbers,
+  DeathRules,
+  DeathSaves,
+  Defeat,
   FocusMode,
-  HealthBars,
+  Footprints,
   HealthEstimate,
-  HiddenSync,
   Initiative,
+  InitiativeModes,
+  Introductions,
   Keybindings,
-  LairActions,
+  MarkerArt,
   MoveLock,
-  Nudge,
+  NpcSheet,
   Privacy,
+  Recap,
+  RollBar,
   RollCallDock,
   RoundEvents,
-  SceneLink,
-  SidebarTab,
   SummonLines,
+  TargetLines,
+  TurnChat,
   TurnMarkers,
   TurnOrigin,
   TurnReminders,
   TurnTimer,
+  UpNext,
+  VictoryScreen,
   VsScreen
 } from './scripts/features/_module.mjs';
-import { registerSettings } from './scripts/settings.mjs';
-import { registerCombatClock, registerNudge } from './scripts/utils/_module.mjs';
-import './styles/announce.css';
-import './styles/dock.css';
+import { registerSettings, registerTypeSettings } from './scripts/settings.mjs';
+import { guardAdvances, registerCombatClock, registerDamageLog, registerDice, registerNudge } from './scripts/utils/_module.mjs';
 import './styles/roll-call.css';
+import './styles/announce.css';
+import './styles/boss-bar.css';
+import './styles/chat.css';
+import './styles/combat-tab.css';
+import './styles/dock.css';
 import './styles/settings.css';
+import './styles/roll-bar.css';
+import './styles/recap.css';
+import './styles/victory.css';
 import './styles/vs.css';
+import './styles/views/base.css';
 import './styles/views/blade.css';
 import './styles/views/codex.css';
 
@@ -49,42 +72,79 @@ Hooks.once('init', () => {
     title: MODULE.NAME,
     github: 'Sayshal/roll-call',
     theme: { scope: '.roll-call', default: 'heromancer', apps: { dock: { label: 'ROLLCALL.Dock.Name', selector: '.rc-dock' } } },
-    events: [{ name: MODULE.RELAY.REVEAL, gmAuthoritative: true }, MODULE.RELAY.NUDGE, MODULE.RELAY.VS, MODULE.RELAY.EVENT],
+    events: [
+      { name: MODULE.RELAY.REVEAL, gmAuthoritative: true },
+      { name: MODULE.RELAY.PICK, gmAuthoritative: true },
+      { name: MODULE.RELAY.NEXT_ROUND, gmAuthoritative: true },
+      { name: MODULE.RELAY.EVENT_ROUND, gmAuthoritative: true },
+      { name: MODULE.RELAY.MASSIVE, gmAuthoritative: true },
+      { name: MODULE.RELAY.REQUEST_ROLL, gmAuthoritative: true },
+      { name: MODULE.RELAY.COVER, gmAuthoritative: true },
+      MODULE.RELAY.NUDGE,
+      MODULE.RELAY.VS
+    ],
     debug: troubleshooterDebug
   });
   registerSettings();
   registerCombatClock();
-  registerNudge(atlas);
   RollCallDock.register();
   Privacy.register(atlas);
+  ChatNames.register();
   HealthEstimate.register();
-  HealthBars.register();
-  SidebarTab.register();
-  CoreSettings.register();
+  CombatTweaks.register();
+  CombatTab.register();
   TurnMarkers.register();
   TurnReminders.register();
+  UpNext.register();
+  TurnChat.register();
+  NpcSheet.register();
+  CombatSounds.register();
+  TargetLines.register();
   TurnTimer.register();
-  Nudge.register();
+  registerNudge(atlas);
   Keybindings.register();
-  LairActions.register();
-  Initiative.register();
+  Initiative.register(atlas);
   BulkAdd.register();
   FocusMode.register();
   RoundEvents.register(atlas);
-  SceneLink.register();
+  InitiativeModes.register(atlas);
   MoveLock.register();
   VsScreen.register(atlas);
   SummonLines.register();
   TurnOrigin.register();
-  AutoDefeat.register();
-  HiddenSync.register();
+  Footprints.register();
+  Defeat.register();
+  DeathRules.register(atlas);
+  DeathSaves.register();
+  registerDamageLog();
+  Recap.register();
+  Cover.register(atlas);
+  RollBar.register(atlas);
+  Blood.register();
+  DamageNumbers.register();
+  MarkerArt.register();
+  BossBar.register();
+  BigMoments.register();
+  Introductions.register();
+  VictoryScreen.register();
   createGlobalNamespace();
 });
 
 Hooks.once('setup', () => {
   resolveAdapter(RollCallAPI);
+  registerTypeSettings(getAdapter());
+  DeathRules.hookSystem();
+  RoundEvents.patch();
+  registerDice();
   Initiative.patchSort();
+  Initiative.patchRoll();
+  Initiative.patchStart();
+  Initiative.patchRound();
+  InitiativeModes.patch();
+  BossPicker.patchStart((combat) => Initiative.asksBeforeStart(combat));
+  guardAdvances();
   Privacy.patchCore();
+  VictoryScreen.patchEnd();
 });
 
 Hooks.once('ready', () => {
