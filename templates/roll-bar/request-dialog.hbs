@@ -1,0 +1,186 @@
+<div>
+  <nav class="rc-request-switch">
+    <button type="button" data-action="setMode" data-mode="request" class="{{#unless contest}}is-on{{/unless}}"><i
+        class="fa-solid fa-dice-d20" aria-hidden="true"></i> {{localize "ROLLCALL.Request.Title"}}</button>
+    <button type="button" data-action="setMode" data-mode="contest" class="{{#if contest}}is-on{{/if}}"><i
+        class="fa-solid fa-people-arrows" aria-hidden="true"></i> {{localize "ROLLCALL.Contest.Title"}}</button>
+  </nav>
+  <div class="rc-request-cols">
+    <div class="rc-request-side rc-scroll">
+      {{#if contest}}
+        {{#if contests.length}}
+          <section class="rc-request-recent">
+            <h4 class="rc-request-sec rc-sec">{{localize "ROLLCALL.Contest.Common"}}</h4>
+            {{#each contests}}
+              <button type="button" class="rc-request-tag" data-action="pickContest"
+                data-contest="{{id}}">{{localize label}}</button>
+            {{/each}}
+          </section>
+        {{/if}}
+        {{#each sides}}
+          {{#if @index}}
+            <div class="rc-contest-vs">{{localize "ROLLCALL.Contest.Vs"}}</div>
+          {{/if}}
+          <section class="rc-contest-side" data-side="{{key}}">
+            <button type="button" class="rc-request-sec rc-sec rc-contest-head" data-action="fillSide"
+              data-side="{{key}}">{{localize label}}</button>
+            <ul class="rc-contest-tokens">
+              {{#each tokens}}
+                <li data-token-id="{{id}}">
+                  <img src="{{img}}" alt="" />
+                  <span class="rc-request-name">{{name}}</span>
+                  <button type="button" class="icon fa-solid fa-xmark rc-btn-icon" data-action="removeSide"
+                    data-tooltip="ROLLCALL.Request.RemoveToken"
+                    aria-label="{{localize 'ROLLCALL.Request.RemoveToken'}}"></button>
+                </li>
+              {{/each}}
+            </ul>
+            <span class="rc-contest-picks"></span>
+            <button type="button" class="rc-contest-add rc-btn" data-action="addSide" data-side="{{key}}"><i
+                class="fa-solid fa-plus" aria-hidden="true"></i>
+              {{localize (concat "ROLLCALL.Contest.Add" key)}}</button>
+          </section>
+        {{/each}}
+        <div class="rc-contest-outcome" hidden><span class="rc-request-sec rc-sec"></span><span
+            class="rc-contest-result"></span></div>
+      {{else}}
+        <section class="rc-request-dcs">
+          <h4 class="rc-request-sec rc-sec">{{localize "ROLLCALL.Request.DC"}}</h4>
+          <div class="rc-request-row-seg">
+            {{#each presets}}
+              <button type="button" data-action="setDC" data-dc="{{dc}}" data-tooltip="{{localize label}}"
+                class="{{#if (eq dc ../dc)}}is-on{{/if}}">{{dc}}</button>
+            {{/each}}
+            <input type="number" name="dc" min="0" step="1" value="{{customDC}}"
+              placeholder="{{localize 'ROLLCALL.Request.CustomDC'}}" aria-label="{{localize 'ROLLCALL.Request.DC'}}" />
+          </div>
+        </section>
+        <section>
+          <h4 class="rc-request-sec rc-sec">{{localize "ROLLCALL.Request.RollMode"}}</h4>
+          <span class="rc-request-row-seg rc-request-modes">
+            {{#each rollModes}}
+              <label data-tooltip="{{localize label}}">
+                <input type="radio" name="rollMode" value="{{id}}" {{checked selected}} />
+                <i class="{{icon}}" aria-label="{{localize label}}"></i>
+              </label>
+            {{/each}}
+          </span>
+        </section>
+        <section class="rc-request-options standard-form">
+          <div class="form-group">
+            <label for="rc-request-showDC">{{localize "ROLLCALL.Request.ShowDC"}}</label>
+            <div class="form-fields"><input type="checkbox" id="rc-request-showDC" name="showDC" {{checked showDC}} />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="rc-request-rollNpcs">{{localize "ROLLCALL.Request.RollNpcsToo"}}</label>
+            <div class="form-fields"><input type="checkbox" id="rc-request-rollNpcs" name="rollNpcs"
+                {{checked rollNpcs}} /></div>
+          </div>
+          <div class="form-group">
+            <label for="rc-request-group">{{localize "ROLLCALL.Request.Group.Label"}}</label>
+            <div class="form-fields">
+              <select id="rc-request-group" name="group">
+                <option value="">{{localize "ROLLCALL.Request.Group.Off"}}</option>
+                <option value="majority" {{#if (eq group "majority")}}selected{{/if}}>
+                  {{localize "ROLLCALL.Request.Group.Majority"}}
+                </option>
+                <option value="average" {{#if (eq group "average")}}selected{{/if}}>
+                  {{localize "ROLLCALL.Request.Group.Average"}}
+                </option>
+              </select>
+            </div>
+          </div>
+        </section>
+      {{/if}}
+      <input type="text" name="flavor" value="{{flavor}}" placeholder="{{localize 'ROLLCALL.Request.Flavor'}}"
+        aria-label="{{localize 'ROLLCALL.Request.Flavor'}}" />
+      {{#unless contest}}
+        <section>
+          <h4 class="rc-request-sec rc-sec">{{localize "ROLLCALL.Request.Tokens"}}</h4>
+          <div class="rc-request-add">
+            <button type="button" class="rc-btn" data-action="addParty"><i class="fa-solid fa-plus"
+                aria-hidden="true"></i> {{localize "ROLLCALL.Request.AddParty"}}</button>
+            <button type="button" class="rc-btn" data-action="addSelected"><i class="fa-solid fa-plus"
+                aria-hidden="true"></i> {{localize "ROLLCALL.Request.AddSelected"}}</button>
+            <button type="button" class="rc-btn" data-action="addLast"><i class="fa-solid fa-plus"
+                aria-hidden="true"></i> {{localize "ROLLCALL.Request.AddLast"}}</button>
+            <button type="button" class="rc-btn" data-action="clearTokens"><i class="fa-solid fa-xmark"
+                aria-hidden="true"></i> {{localize "ROLLCALL.Request.Clear"}}</button>
+          </div>
+          {{#if tokens.length}}
+            <ul class="rc-request-tokens">
+              {{#each tokens}}
+                <li data-token-id="{{id}}">
+                  <img src="{{img}}" alt="" />
+                  <span class="rc-request-name">{{name}}</span>
+                  <span class="rc-request-bonus"></span>
+                  <span class="rc-request-chance" data-tooltip="ROLLCALL.Request.Chance"></span>
+                  <button type="button" class="icon fa-solid fa-xmark rc-btn-icon" data-action="removeToken"
+                    data-tooltip="ROLLCALL.Request.RemoveToken"
+                    aria-label="{{localize 'ROLLCALL.Request.RemoveToken'}}"></button>
+                </li>
+              {{/each}}
+            </ul>
+          {{/if}}
+        </section>
+      {{/unless}}
+    </div>
+    <div class="rc-request-list rc-scroll">
+      <nav class="rc-request-tabs">
+        {{#each groups}}
+          <button type="button" data-tab="{{@index}}"
+            class="{{#if (eq @index ../tab)}}is-on{{/if}}">{{localize label}}</button>
+        {{/each}}
+      </nav>
+      <div class="rc-request-find">
+        <input type="search" class="rc-request-search" placeholder="{{localize 'ROLLCALL.Request.Find'}}"
+          aria-label="{{localize 'ROLLCALL.Request.Find'}}" />
+        {{#if contest}}
+          <span class="rc-request-sec rc-sec">{{localize "ROLLCALL.Contest.Filling"}}</span>
+          <span class="rc-request-seg rc-contest-fill">
+            <button type="button" data-action="fillSide" data-side="A" class="is-a">A</button>
+            <button type="button" data-action="fillSide" data-side="B" class="is-b">B</button>
+          </span>
+        {{/if}}
+      </div>
+      {{#if recent.length}}
+        <section class="rc-request-recent">
+          <h4 class="rc-request-sec rc-sec">{{localize "ROLLCALL.Request.Recent"}}</h4>
+          {{#each recent}}
+            <button type="button" class="rc-request-tag {{#if picked}}is-on{{/if}}" data-action="pickRecent"
+              data-types="{{ids}}" data-tooltip="{{label}}">{{label}}</button>
+          {{/each}}
+        </section>
+      {{/if}}
+      {{#each groups}}
+        <section class="rc-request-group" data-tab="{{@index}}">
+          <h4 class="rc-request-sec rc-sec">{{localize label}}</h4>
+          <div class="rc-request-grid">
+            {{#each options}}
+              <button type="button" class="rc-request-item {{#if selected}}is-picked{{/if}}" data-type="{{id}}"
+                aria-pressed="{{selected}}">{{localize label}}</button>
+            {{/each}}
+          </div>
+          {{#if @last}}
+            {{#unless ../contest}}
+              <div class="rc-request-custom">
+                <h4 class="rc-request-sec rc-sec">{{localize "ROLLCALL.Request.Type.Custom"}}</h4>
+                <input type="text" placeholder="{{localize 'ROLLCALL.Request.CustomHint'}}"
+                  aria-label="{{localize 'ROLLCALL.Request.Type.Custom'}}" spellcheck="false" />
+              </div>
+            {{/unless}}
+          {{/if}}
+        </section>
+      {{/each}}
+    </div>
+  </div>
+  <footer class="rc-request-foot rc-footer">
+    {{#unless contest}}
+      <button type="button" class="rc-btn" data-action="saveMacro"><i class="fa-solid fa-floppy-disk"
+          aria-hidden="true"></i> {{localize "ROLLCALL.Request.SaveMacro"}}</button>
+    {{/unless}}
+    <button type="submit" class="rc-request-send rc-btn-primary"><i class="fa-solid fa-paper-plane"
+        aria-hidden="true"></i> <span></span></button>
+  </footer>
+</div>

@@ -1,0 +1,117 @@
+<div
+  class="rc-tab-row rc-tab-side-{{row.side}} {{#if (eq row.kind "group")}}rc-tab-group{{else}}combatant{{/if}} {{#if row.member}}is-member{{/if}} {{#if row.last}}is-last{{/if}} {{#if row.active}}active{{/if}} {{#if row.highlight}}is-highlight{{/if}} {{#if row.defeated}}is-defeated{{/if}} {{#if row.hidden}}is-hidden{{/if}}"
+  {{#if (eq row.kind "group")}}data-member-ids="{{row.memberIds}}" {{else}}data-combatant-id="{{row.id}}"
+  data-action="activateCombatant" {{/if}}>
+  <div class="rc-tab-row-main">
+    {{#if row.member}}
+      <span class="rc-tab-rail" aria-hidden="true"></span>
+    {{else if row.buttons.0.slot}}
+      <button type="button" class="rc-tab-init rc-btn-primary" data-action="{{row.buttons.0.action}}" data-tooltip
+        aria-label="{{localize row.buttons.0.label}}"><i class="fa-solid {{row.buttons.0.icon}}"
+          aria-hidden="true"></i></button>
+    {{else if row.canRoll}}
+      <button type="button" class="rc-tab-init is-roll" data-action="rowRoll" data-tooltip
+        aria-label="{{localize "COMBAT.InitiativeRoll"}}"><i class="fa-solid fa-dice-d20"
+          aria-hidden="true"></i></button>
+    {{else if row.initiative}}
+      {{#if row.canEdit}}
+        <button type="button" class="rc-tab-init" data-edit-initiative data-tooltip="{{row.initiative.full}}"
+          aria-label="{{row.initiative.full}}">{{row.initiative.whole}}</button>
+      {{else}}
+        <span class="rc-tab-init" data-tooltip="{{row.initiative.full}}">{{row.initiative.whole}}</span>
+      {{/if}}
+    {{else if row.canEdit}}
+      <button type="button" class="rc-tab-init is-empty" data-edit-initiative data-tooltip
+        aria-label="{{localize "ROLLCALL.Tab.InitiativeEdit"}}"></button>
+    {{else}}
+      <span class="rc-tab-init is-empty"></span>
+    {{/if}}
+    <span class="rc-tab-portrait {{#if row.obscured}}is-obscured{{/if}}">
+      <img class="rc-portrait" src="{{row.img}}" alt="" loading="lazy">
+      {{#if row.canRequest}}<button type="button" class="rc-tab-portrait-roll" data-action="requestRoll" data-tooltip
+          aria-label="{{localize "ROLLCALL.Tab.Detail.RequestRoll"}}"><i class="fa-solid fa-dice-d20"
+            aria-hidden="true"></i></button>{{/if}}
+      {{#if (eq row.kind "group")}}<span class="rc-tab-alive"
+          data-tooltip="{{localize "ROLLCALL.Tab.Standing" count=row.alive}}">{{row.alive}}</span>{{/if}}
+    </span>
+    <span class="rc-tab-body">
+      <span class="rc-tab-name-line">
+        <span class="rc-tab-row-name">{{row.name}}</span>
+        {{#if isGM}}{{#if row.hidden}}<i class="fa-solid fa-eye-slash rc-tab-mark" data-tooltip
+              aria-label="{{localize "ROLLCALL.Tab.Hidden"}}"></i>{{/if}}{{/if}}
+        {{#if row.health.text}}<span
+            class="rc-tab-hp {{#if row.health.downed}}is-downed{{/if}}">{{row.health.text}}{{#if row.health.death}}<span
+                class="rc-tab-death"><span class="rc-tab-dots is-success">{{#each row.health.death.success}}<span
+                      class="rc-tab-dot {{#if this}}is-on{{/if}}"></span>{{/each}}</span><span
+                  class="rc-tab-dots is-failure">{{#each row.health.death.failure}}<span
+                      class="rc-tab-dot {{#if this}}is-on{{/if}}"></span>{{/each}}</span></span>{{/if}}</span>{{/if}}
+      </span>
+      {{#if row.health.bar}}
+        <span class="rc-tab-bar is-{{row.health.bar.tier}}"
+          style="--rc-hp: {{row.health.bar.percent}}%;{{#if row.health.bar.color}} --rc-hp-color: {{row.health.bar.color}};{{/if}}{{#if row.health.bar.temp}} --rc-temp: {{row.health.bar.temp}}%;{{/if}}"><span
+            class="rc-tab-bar-fill"></span>{{#if row.health.bar.temp}}<span
+              class="rc-tab-bar-temp"></span>{{/if}}</span>
+      {{/if}}
+      {{#if row.health.hero}}
+        <span class="rc-tab-statuses">
+          <span class="rc-tab-hero" data-tooltip="{{localize "ROLLCALL.Tab.HeroPoints"}}"
+            aria-label="{{localize "ROLLCALL.Tab.HeroPoints"}}">{{#each row.health.hero}}<span
+                class="rc-tab-dot {{#if this}}is-on{{/if}}"></span>{{/each}}</span>
+        </span>
+      {{/if}}
+    </span>
+    {{#each row.buttons}}
+      {{#if slot}}
+        {{#if ../row.member}}
+          <button type="button" class="rc-tab-btn rc-btn rc-btn-icon rc-btn-primary" data-action="{{action}}"
+            data-tooltip aria-label="{{localize label}}"><i class="fa-solid {{icon}}" aria-hidden="true"></i></button>
+        {{/if}}
+      {{else}}
+        <button type="button" class="rc-tab-btn rc-btn rc-btn-icon{{#if cta}} rc-btn-primary{{/if}}"
+          data-action="{{action}}" aria-pressed="{{cta}}" data-tooltip aria-label="{{localize label}}"><i
+            class="fa-solid {{icon}}" aria-hidden="true"></i></button>
+      {{/if}}
+    {{/each}}
+    {{#if (eq row.kind "group")}}
+      <button type="button"
+        class="inline-control icon fa-solid {{#if row.folded}}fa-chevron-down{{else}}fa-chevron-up{{/if}} rc-tab-expand rc-btn-icon"
+        data-action="toggleGroup" data-group-key="{{row.groupKey}}" aria-expanded="{{not row.folded}}" data-tooltip
+        aria-label="{{localize "ROLLCALL.Tab.GroupToggle"}}"></button>
+    {{/if}}
+    {{#if row.canExpand}}
+      <button type="button"
+        class="inline-control icon fa-solid {{#if row.open}}fa-chevron-up{{else}}fa-chevron-down{{/if}} rc-tab-expand rc-btn-icon"
+        data-action="toggleDetail" aria-expanded="{{row.open}}" data-tooltip
+        aria-label="{{localize "ROLLCALL.Tab.Detail.Toggle"}}"></button>
+    {{/if}}
+  </div>
+  {{#if row.detail}}
+    <div class="rc-tab-drawer">
+      {{#each row.detail.lines}}
+        <div class="rc-tab-detail-line">
+          <span class="rc-tab-detail-label rc-sec">{{label}}</span>
+          <span class="rc-tab-pips">
+            {{#each pips}}
+              <span class="rc-tab-pip rc-pill {{css}}" data-tooltip="{{title}}">{{#if icon}}<i class="fa-solid {{icon}}"
+                    aria-hidden="true"></i>{{/if}}{{#if prefix}}{{label}},
+                  {{prefix}}
+                {{else}}{{label}}{{/if}}{{#if dots}}<span class="rc-tab-dots">{{#each dots}}<span
+                        class="rc-tab-dot {{#if this}}is-on{{/if}}"></span>{{/each}}</span>{{/if}}{{#if (ne value null)}}
+                  <b>{{value}}</b>{{/if}}</span>
+            {{/each}}
+          </span>
+        </div>
+      {{/each}}
+      <div class="rc-tab-detail-actions">
+        <span class="rc-tab-hp-edit">
+          <button type="button" class="rc-tab-btn rc-tab-tint is-damage" data-action="applyHealth" data-mode="damage"><i
+              class="fa-solid fa-heart-crack" aria-hidden="true"></i> {{localize "ROLLCALL.Tab.Detail.Damage"}}</button>
+          <input type="number" name="amount" min="0" placeholder="0"
+            aria-label="{{localize "ROLLCALL.Tab.Detail.Amount"}}">
+          <button type="button" class="rc-tab-btn rc-tab-tint is-heal" data-action="applyHealth" data-mode="heal"><i
+              class="fa-solid fa-heart" aria-hidden="true"></i> {{localize "ROLLCALL.Tab.Detail.Heal"}}</button>
+        </span>
+      </div>
+    </div>
+  {{/if}}
+</div>

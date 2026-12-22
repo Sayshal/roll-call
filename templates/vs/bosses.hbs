@@ -1,0 +1,25 @@
+<fieldset class="rc-bosses">
+  <legend>{{localize "ROLLCALL.Vs.Bosses"}}</legend>
+  <p class="rc-bosses-hint">{{localize "ROLLCALL.Vs.BossesHint"}}</p>
+  {{#if cards}}
+    <div class="rc-bosses-grid">
+      {{#each foes}}
+        <label class="rc-boss {{#if hidden}}is-hidden{{/if}}">
+          <input type="checkbox" value="{{id}}" {{checked boss}} />
+          <span class="rc-boss-art" style="background-image: url(&quot;{{img}}&quot;)"></span>
+          <span class="rc-boss-name">{{#if hidden}}<i class="fa-solid fa-eye-slash"
+                aria-label="{{localize "ROLLCALL.Tab.Hidden"}}"></i> {{/if}}{{name}}{{#if (gt count 1)}}
+              ×{{this.count}}{{/if}}</span>
+          <i class="fa-solid fa-crown" inert></i>
+        </label>
+      {{/each}}
+    </div>
+  {{else}}
+    <multi-select name="bosses">
+      {{#each foes}}
+        <option value="{{id}}" {{#if boss}}selected{{/if}}>{{name}}{{#if (gt count 1)}}
+            ×{{this.count}}{{/if}}{{#if hidden}} ({{localize "ROLLCALL.Tab.Hidden"}}){{/if}}</option>
+      {{/each}}
+    </multi-select>
+  {{/if}}
+</fieldset>

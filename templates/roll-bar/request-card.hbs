@@ -1,0 +1,163 @@
+{{#*inline "rcNudge"}}{{#if canNudge}}<button type="button" class="rc-request-icon rc-request-nudge rc-btn-icon"
+      data-rc-action="nudge" data-tooltip="ROLLCALL.Request.NudgeHint"
+      aria-label="{{localize 'ROLLCALL.Request.NudgeHint'}}"><i class="fa-solid fa-bell"
+        aria-hidden="true"></i></button>{{/if}}{{/inline}}
+{{#*inline "rcTotal"}}{{#if mark}}<i class="rc-request-mark fa-solid {{mark}}{{#if canMark}} is-toggle{{/if}}"
+      {{#if canMark}} data-tooltip="ROLLCALL.Request.FlipMark" {{/if}} aria-hidden="true"></i>{{/if}}<span
+    class="rc-request-face"><i class="fa-solid fa-hexagon fa-rotate-90"
+      aria-hidden="true"></i><strong>{{#if secret}}?{{else}}{{total}}{{/if}}</strong></span>{{/inline}}
+<div class="roll-call rc-request{{#if complete}} is-complete{{/if}}">
+  <header class="rc-request-header">
+    {{#if flavor}}
+      <p class="rc-request-flavor">{{flavor}}</p>
+    {{/if}}
+    <div class="rc-request-title">
+      <span class="rc-request-type">{{types}}{{#if group}} ({{localize "ROLLCALL.Request.Group.Short"}}){{/if}}</span>
+      {{#if dc}}<span class="rc-request-dc">{{localize "ROLLCALL.Request.DCValue" dc=dc}}</span>{{/if}}
+      {{#if note}}<span class="rc-request-note">{{note}}</span>{{/if}}
+    </div>
+    {{#if banner}}
+      <div class="rc-request-banner {{#if banner.passed}}is-pass{{else}}is-fail{{/if}}">
+        <span>{{localize banner.label}}</span>
+        <small>{{banner.detail}}</small>
+      </div>
+    {{else if progress}}
+      <span class="rc-request-progress{{#unless progress.marked}} is-plain{{/unless}}"
+        style="--rc-pass: {{progress.passWidth}}%; --rc-fail: {{progress.failWidth}}%"></span>
+      <span class="rc-request-count">{{progress.text}}</span>
+    {{/if}}
+  </header>
+  <ol class="rc-request-rows{{#if contest}} is-contest{{/if}}">
+    {{#each rows}}
+      <li class="rc-request-row{{#if winner}} is-winner{{/if}}{{#if mine}} is-mine{{/if}}" data-token-id="{{tokenId}}"
+        {{#if members}} data-members="{{members}}" {{/if}}{{#if side}} data-side="{{side}}" {{/if}}>
+        <img class="rc-request-portrait rc-portrait" src="{{img}}" alt="" />
+        <span class="rc-request-name">
+          <span class="rc-request-label">{{name}}{{#if count}} <span
+                class="rc-request-group-count">×{{count}}</span>{{/if}}</span>
+          {{#if sub}}<small class="rc-request-sub{{#if waiting}} is-waiting{{/if}}">{{sub}}{{#if struck}}
+                <s>{{struck}}</s>{{/if}}</small>{{/if}}
+          {{#if type}}<small class="rc-request-chosen">{{type}}</small>{{/if}}
+          {{#if contestType}}<small class="rc-request-chosen">{{contestType}}</small>{{/if}}
+          {{#if mode}}<small class="rc-request-chosen">{{mode}}</small>{{/if}}
+          {{#if settled}}<small
+              class="rc-request-chosen {{#if settled.passed}}is-pass{{else}}is-fail{{/if}}">{{localize settled.label}}</small>{{/if}}
+          {{#if deathTally}}
+            <small class="rc-death-tally">
+              {{localize "ROLLCALL.TurnChat.Saves"}} {{#each deathTally.success}}<span
+                  class="rc-dot is-pass{{#if this}} is-on{{/if}}"></span>{{/each}}
+              {{localize "ROLLCALL.TurnChat.Fails"}} {{#each deathTally.failure}}<span
+                  class="rc-dot is-fail{{#if this}} is-on{{/if}}"></span>{{/each}}
+            </small>
+          {{/if}}
+        </span>
+        {{#if split}}
+          {{#if split.passed}}<span class="rc-request-group-tally is-pass"><i class="fa-solid fa-check"
+                aria-hidden="true"></i><span>{{split.passed}}</span></span>{{/if}}
+          {{#if split.failed}}<span class="rc-request-group-tally is-fail"><i class="fa-solid fa-xmark"
+                aria-hidden="true"></i><span>{{split.failed}}</span></span>{{/if}}
+        {{/if}}
+        {{#if canRoll}}
+          {{#if choices}}
+            <select name="type" aria-label="{{localize 'ROLLCALL.Request.Types'}}">
+              {{#each choices}}
+                <option value="{{id}}">{{label}}</option>
+              {{/each}}
+            </select>
+          {{/if}}
+          {{> rcNudge}}
+          <button type="button" class="rc-request-icon rc-request-roll rc-btn-icon" data-rc-action="roll"
+            data-grab="{{canGrab}}" data-tooltip="{{rollHint}}" aria-label="{{localize 'ROLLCALL.Request.Roll'}}"><i
+              class="fa-solid fa-dice-d20" aria-hidden="true"></i></button>
+        {{else if rolled}}
+          {{#if winner}}<span class="rc-request-tag is-pass">{{localize "ROLLCALL.Contest.Wins"}}</span>{{/if}}
+          {{#if canRule}}<button type="button" class="rc-request-icon rc-btn-icon" data-rc-action="rule"
+              data-tooltip="ROLLCALL.Contest.Rule" aria-label="{{localize 'ROLLCALL.Contest.Rule'}}"><i
+                class="fa-solid fa-gavel" aria-hidden="true"></i></button>{{/if}}
+          {{#if tally}}<span class="rc-request-tally {{tally.css}}">{{tally.text}}</span>{{/if}}
+          {{#if menu}}
+            <button type="button" class="rc-request-total {{badge}}" data-menu data-reroll="{{canReroll}}"
+              data-reveal="{{canReveal}}" {{#if markTip}} data-tooltip="{{markTip}}" {{/if}}>{{> rcTotal}}</button>
+          {{else}}
+            <span class="rc-request-total {{badge}}" {{#if markTip}} data-tooltip="{{markTip}}"
+              {{/if}}>{{> rcTotal}}</span>
+          {{/if}}
+        {{else if notNeeded}}
+          <span class="rc-request-waiting">{{localize "ROLLCALL.Request.NotNeeded"}}</span>
+        {{else if waiting}}
+          <span class="rc-request-icon rc-request-waiting"><i class="fa-solid fa-hourglass-half"
+              aria-hidden="true"></i></span>
+        {{/if}}
+      </li>
+      {{#each observers}}
+        <li class="rc-request-observer">
+          <span class="rc-request-name">{{name}}{{#if (ne passive null)}} ({{localize label}}){{/if}}</span>
+          {{#if (ne passive null)}}<span class="rc-request-passive">{{passive}}</span>{{/if}}
+          <span
+            class="rc-request-seen {{#if spotted}}is-fail{{else}}is-pass{{/if}}">{{#if spotted}}{{localize "ROLLCALL.Contest.Spots"}}{{else}}{{localize "ROLLCALL.Contest.Unseen"}}{{/if}}</span>
+        </li>
+      {{/each}}
+    {{/each}}
+  </ol>
+  {{#if outcome}}
+    <div class="rc-request-outcome">
+      <span>{{outcome.text}}</span>
+      {{#if outcome.canUndo}}<button type="button" class="rc-request-mini rc-btn" data-rc-action="undoOutcome"><i
+            class="fa-solid fa-rotate-left" aria-hidden="true"></i> {{localize "ROLLCALL.Contest.Undo"}}</button>{{/if}}
+    </div>
+  {{/if}}
+  {{#if average}}
+    <p class="rc-request-average">{{localize "ROLLCALL.Request.GroupAverage" value=average}}</p>
+  {{/if}}
+  {{#if (and isGM (not death))}}
+    <footer class="rc-request-tools">
+      {{#if damage}}
+        <span class="rc-request-damage">
+          <input type="number" name="damage" min="0" step="1" value="{{damage.amount}}" placeholder="0"
+            {{#if damage.formula}} data-tooltip="{{damage.formula}}" {{/if}}
+            aria-label="{{localize 'ROLLCALL.Request.Damage'}}" />
+          {{#if damage.applied}}
+            <button type="button" class="rc-request-tool-icon rc-btn rc-btn-icon" data-rc-action="undoDamage"
+              data-tooltip="ROLLCALL.Request.UndoDamage" aria-label="{{localize 'ROLLCALL.Request.UndoDamage'}}"><i
+                class="fa-solid fa-rotate-left" aria-hidden="true"></i></button>
+          {{else}}
+            <button type="button" class="rc-request-tool-icon rc-btn rc-btn-icon" data-rc-action="applyDamage"
+              data-tooltip="{{damage.hint}}" aria-label="{{localize damage.hint}}"><i class="fa-solid fa-heart-crack"
+                aria-hidden="true"></i></button>
+          {{/if}}
+        </span>
+      {{/if}}
+      {{#unless complete}}
+        <button type="button" class="rc-request-tool-icon rc-btn rc-btn-icon" data-rc-action="rollNpcs"
+          data-tooltip="ROLLCALL.Request.RollNpcs" aria-label="{{localize 'ROLLCALL.Request.RollNpcs'}}"><i
+            class="fa-solid fa-users-gear" aria-hidden="true"></i></button>
+        <button type="button" class="rc-request-tool-icon rc-btn rc-btn-icon" data-rc-action="rollAll"
+          data-tooltip="ROLLCALL.Request.RollAll" aria-label="{{localize 'ROLLCALL.Request.RollAll'}}"><i
+            class="fa-solid fa-users" aria-hidden="true"></i></button>
+      {{/unless}}
+      {{#if hasDC}}
+        <span class="rc-request-pick">
+          <button type="button" class="rc-request-tool-icon rc-btn rc-btn-icon" data-rc-action="pickMode"
+            data-mode="target" aria-pressed="{{pickTarget}}" data-tooltip="ROLLCALL.Request.PickTarget"
+            aria-label="{{localize 'ROLLCALL.Request.PickTarget'}}"><i class="fa-solid fa-bullseye"
+              aria-hidden="true"></i></button>
+          <button type="button" class="rc-request-tool-icon rc-btn rc-btn-icon" data-rc-action="pickMode"
+            data-mode="select" aria-pressed="{{#if pickTarget}}false{{else}}true{{/if}}"
+            data-tooltip="ROLLCALL.Request.PickSelect" aria-label="{{localize 'ROLLCALL.Request.PickSelect'}}"><i
+              class="fa-solid fa-expand" aria-hidden="true"></i></button>
+          <span class="rc-request-divider"></span>
+          <button type="button" class="rc-request-tool-icon rc-btn rc-btn-icon" data-rc-action="pickPassed"
+            data-tooltip="ROLLCALL.Request.Passed" aria-label="{{localize 'ROLLCALL.Request.Passed'}}"><i
+              class="fa-solid fa-check" aria-hidden="true"></i></button>
+          <button type="button" class="rc-request-tool-icon rc-btn rc-btn-icon" data-rc-action="pickFailed"
+            data-tooltip="ROLLCALL.Request.Failed" aria-label="{{localize 'ROLLCALL.Request.Failed'}}"><i
+              class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+          {{#if degrees}}<button type="button" class="rc-request-tool-icon rc-btn rc-btn-icon"
+              data-rc-action="pickCritFailed" data-tooltip="ROLLCALL.Request.CritFailed"
+              aria-label="{{localize 'ROLLCALL.Request.CritFailed'}}"><i class="fa-solid fa-circle-xmark"
+                aria-hidden="true"></i></button>{{/if}}
+        </span>
+      {{/if}}
+    </footer>
+  {{/if}}
+</div>

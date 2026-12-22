@@ -24,7 +24,7 @@ export default {
   plugins: [
     postcss({
       extract: 'styles/roll-call.css',
-      minimize: false
+      minimize: !isDev && { preset: ['default', { mergeRules: false }] }
     }),
     !isDev &&
       terser({
@@ -34,6 +34,7 @@ export default {
       copyOnce: false,
       targets: [
         { src: 'templates', dest: 'dist' },
+        { src: 'assets', dest: 'dist' },
         { src: 'module.json', dest: 'dist' },
         { src: 'release_notes.txt', dest: 'dist' },
         { src: 'LICENSE', dest: 'dist' },

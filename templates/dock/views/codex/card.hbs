@@ -1,18 +1,20 @@
 <section
-  class="rc-codex rc-card {{#if card.active}}is-active{{/if}} {{#if card.onDeck}}is-ondeck{{/if}} {{#if card.acted}}is-acted{{/if}} {{#if card.defeated}}is-defeated{{/if}} {{#if card.hidden}}is-hidden{{/if}} {{#if card.first}}is-first{{/if}}"
+  class="rc-codex rc-card {{#if card.active}}is-active{{/if}} {{#if card.onDeck}}is-ondeck{{/if}} {{#if card.acted}}is-acted{{/if}} {{#if card.defeated}}is-defeated{{/if}} {{#if card.hidden}}is-hidden{{/if}}"
   data-combatant-id="{{card.id}}" {{#if card.canDrag}}draggable="true"
   {{/if}}style="order: {{card.order}}; --roll-call-depth: {{card.depth}}; --roll-call-disposition: {{card.disposition}}">
   <div class="rc-codex-frame">
     {{#if card.onDeck}}
       <div class="rc-codex-tab">{{localize "ROLLCALL.Dock.OnDeck"}}</div>
     {{/if}}
-    <div class="rc-codex-face rc-card-body" data-action="activate" data-combatant-id="{{card.id}}">
+    <div class="rc-codex-face rc-card-body" data-action="activate" data-combatant-id="{{card.id}}" {{#if card.avgTurn}}
+      data-tooltip="{{card.avgTurn}}" {{/if}}>
       <div class="rc-codex-gem"></div>
       {{#if card.targeted}}
-        <div class="rc-target" data-tooltip aria-label="{{localize 'ROLLCALL.Dock.Targeted'}}"><i
-            class="fa-solid fa-location-crosshairs" aria-hidden="true"></i></div>
+        <div class="rc-target" role="img" aria-label="{{localize 'ROLLCALL.Dock.Targeted'}}"><i
+            class="fa-solid fa-crosshairs rc-upright" aria-hidden="true"></i></div>
       {{/if}}
-      <div class="rc-codex-window {{#if card.obscured}}is-obscured{{/if}}" style="background-image: url('{{card.img}}')">
+      <div class="rc-codex-window {{#if card.obscured}}is-obscured{{/if}}"
+        style="background-image: url(&quot;{{card.img}}&quot;)">
         {{#if card.hidden}}
           <i class="fa-solid fa-eye-slash rc-codex-ghost" data-tooltip
             aria-label="{{localize 'ATLAS.Common.Hidden'}}"></i>
@@ -22,16 +24,22 @@
         {{/if}}
         {{#if card.effects.length}}
           <div class="rc-effects">
-            {{#each card.effects}}<img src="{{img}}" alt="{{name}}" data-tooltip="{{name}}">{{/each}}
+            {{#each card.effects}}<img src="{{img}}" alt="{{name}}" data-tooltip="{{name}}" draggable="false">{{/each}}
           </div>
         {{/if}}
       </div>
       {{#if card.stack}}{{> rcStack stack=card.stack}}{{/if}}
       <div class="rc-plate">
         {{#if card.legendary}}{{> rcLegendary legendary=card.legendary}}{{/if}}
-        <div class="rc-name">{{card.name}}</div>
-        {{#if (or card.group card.stack.count)}}
+        <div class="rc-name">{{card.name}}{{#unless card.group}}{{#if card.stack.count}}
+              ×{{card.stack.count}}{{/if}}{{/unless}}</div>
+        {{#if card.group}}
           <div class="rc-group">{{card.group}}{{#if card.stack.count}} ×{{card.stack.count}}{{/if}}</div>
+        {{/if}}
+        {{#if card.movement}}
+          <div class="rc-group rc-move">
+            {{> rcMove movement=card.movement}}
+          </div>
         {{/if}}
       </div>
       {{#if card.health}}

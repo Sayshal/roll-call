@@ -1,0 +1,104 @@
+.rc-boss-bars {
+  z-index: var(--z-index-app);
+  position: fixed;
+  width: min(44rem, 46vw);
+  color: var(--roll-call-fg);
+  pointer-events: none;
+
+  .rc-boss {
+    display: flex;
+    align-items: center;
+
+    .rc-boss-art {
+      touch-action: none;
+      z-index: 1;
+      flex: none;
+      width: 4rem;
+      height: 4rem;
+      border: 0.125rem solid var(--roll-call-accent);
+      border-radius: 50%;
+      overflow: hidden;
+      cursor: grab;
+      pointer-events: auto;
+      background: radial-gradient(circle at 50% 35%, var(--roll-call-fg-2), var(--roll-call-border) 60%, var(--roll-call-bg-elev));
+      box-shadow: 0 0.125rem 0.75rem var(--roll-call-shadow);
+
+      > div {
+        height: 100%;
+        background: center top / cover no-repeat;
+      }
+    }
+
+    &.is-unknown .rc-boss-art > div {
+      filter: brightness(0.18);
+    }
+
+    .rc-boss-main {
+      flex: 1;
+      min-width: 0;
+      margin-left: -0.75rem;
+    }
+
+    .rc-boss-head {
+      gap: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 0 0.5rem 0.125rem 1.375rem;
+      text-shadow:
+        0 0 0.25rem var(--roll-call-bg),
+        0 0 0.5rem var(--roll-call-bg),
+        0 0.0625rem 0.125rem var(--roll-call-bg);
+    }
+
+    .rc-boss-name {
+      overflow: hidden;
+      color: var(--roll-call-fg-bright);
+      font: 400 1.75rem/1.1 var(--roll-call-font-display);
+      text-overflow: ellipsis;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    .rc-boss-label {
+      font-variant-numeric: tabular-nums;
+      flex: none;
+      font-weight: 700;
+      font-size: var(--font-size-14);
+    }
+
+    .rc-boss-track {
+      isolation: isolate;
+      position: relative;
+      height: 1.5rem;
+      margin-left: -1.25rem;
+      padding-left: 1.75rem;
+      border: 0.0625rem solid var(--roll-call-accent);
+      border-left: none;
+      border-radius: 0 0.75rem 0.75rem 0;
+      overflow: hidden;
+      background: var(--roll-call-scrim);
+      box-shadow: 0 0.125rem 0.75rem var(--roll-call-shadow);
+
+      canvas {
+        inset: 0;
+        z-index: 1;
+        position: absolute;
+      }
+    }
+
+    .rc-boss-temp {
+      inset: 0 auto auto 1.75rem;
+      z-index: 2;
+      position: absolute;
+      width: calc((100% - 1.75rem) * var(--rc-boss-temp) / 100);
+      height: 0.3125rem;
+      background: var(--roll-call-temp);
+    }
+  }
+
+  &.is-dragging .rc-boss-art {
+    cursor: grabbing;
+  }
+}

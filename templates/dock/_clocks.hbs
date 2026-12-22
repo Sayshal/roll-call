@@ -1,0 +1,6 @@
+{{#if clock.turn}}<span class="rc-clock-turn" data-clock="turn" data-tooltip
+                aria-label="{{localize 'ROLLCALL.Dock.TurnClock'}}"></span>
+{{else}}<span class="rc-clock-round" data-clock="round" data-tooltip
+                aria-label="{{localize 'ROLLCALL.Dock.RoundClock'}}"></span>{{/if}}
+{{#if clock.total}}<span class="rc-clock-rule"></span><span class="rc-clock-total" data-clock="total" data-tooltip
+                aria-label="{{localize 'ROLLCALL.Dock.CombatClock'}}"></span>{{/if}}

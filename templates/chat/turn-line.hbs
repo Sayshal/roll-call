@@ -1,0 +1,10 @@
+{{#if name}}
+  <div class="roll-call rc-divider">
+    {{#if img}}<img class="rc-portrait rc-divider-portrait" src="{{img}}" alt="" />{{/if}}
+    <span>{{name}}</span>
+  </div>
+{{else}}
+  <div class="roll-call rc-divider is-round">
+    <span>{{localize "ROLLCALL.TurnChat.Round" round=round}}</span>
+  </div>
+{{/if}}

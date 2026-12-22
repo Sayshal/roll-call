@@ -1,0 +1,50 @@
+<div class="rc-tab-list combat-tracker rc-scroll">
+  {{#if (eq view "log")}}
+    {{#each sections}}
+      <h3 class="rc-tab-log-round"><span>{{label}}</span></h3>
+      {{#each entries}}
+        {{#if fall}}
+          <div class="rc-tab-log-fall {{#if down}}is-down{{else}}is-defeat{{/if}}">
+            <span class="rc-tab-log-badge"><i class="fa-solid {{#if down}}fa-heart-crack{{else}}fa-skull{{/if}}"
+                aria-hidden="true"></i></span>
+            <span class="rc-tab-log-fall-text" data-fit-box>{{before}}<span data-fit="{{to}}"
+                data-tooltip="{{to}}">{{to}}</span>{{after}}</span>
+          </div>
+        {{else}}
+          <div class="rc-tab-log-entry">
+            <span class="rc-tab-log-name rc-tab-log-from" {{#if from}}data-tooltip="{{from}}" {{/if}}><span
+                data-fit="{{from}}">{{from}}</span></span>
+            <span
+              class="rc-tab-log-pill rc-tab-tint {{#if heal}}is-heal{{else}}is-damage{{/if}} {{#if temp}}is-temp{{/if}}"
+              data-tooltip="{{tooltip}}"><i class="fa-solid {{icon}}" aria-hidden="true"></i>{{amount}}</span>
+            <span class="rc-tab-log-name rc-tab-log-to" data-tooltip="{{to}}"><span
+                data-fit="{{to}}">{{to}}</span></span>
+          </div>
+        {{/if}}
+      {{/each}}
+    {{else}}
+      <p class="rc-tab-empty">{{localize "ROLLCALL.Tab.Log.Empty"}}</p>
+    {{/each}}
+  {{else}}
+    {{#each rows}}
+      {{#if (eq kind "event")}}
+        <div class="rc-tab-row rc-tab-event {{#if active}}active{{/if}}" data-event-id="{{id}}">
+          <span class="rc-tab-init is-event">{{badge}}</span>
+          <span class="rc-tab-body"><span class="rc-tab-name-line"><span
+                class="rc-tab-row-name">{{name}}</span></span><span class="rc-tab-when">{{when}}</span></span>
+          {{#if canTrigger}}<button type="button" class="rc-tab-btn rc-btn rc-btn-primary" data-action="triggerEvent"><i
+                class="fa-solid fa-hand" aria-hidden="true"></i> {{localize "ROLLCALL.Dock.TakeTurn"}}</button>{{/if}}
+          {{#if canRemove}}<button type="button" class="inline-control icon fa-solid fa-xmark rc-btn-icon"
+              data-action="removeEvent" data-tooltip
+              aria-label="{{localize "ROLLCALL.RoundEvents.Remove"}}"></button>{{/if}}
+        </div>
+      {{else}}
+        {{> rcTabRow row=this isGM=../isGM}}
+      {{/if}}
+    {{else}}
+      {{#if ../filtered}}
+        <p class="rc-tab-empty">{{localize "ROLLCALL.Tab.NoMatches"}}</p>
+      {{/if}}
+    {{/each}}
+  {{/if}}
+</div>

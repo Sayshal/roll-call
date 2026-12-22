@@ -1,0 +1,35 @@
+{{#if empty}}
+  <div class="rc-tab-menu-section rc-sec">{{localize "ROLLCALL.Tab.Filter.ShowOnly"}}</div>
+  {{#each sides}}
+    <button type="button" class="rc-tab-option" role="option" aria-selected="{{on}}" data-action="pickOption"
+      data-kind="{{kind}}" data-value="{{value}}"><span class="rc-tab-box {{#if on}}is-on{{/if}}"
+        aria-hidden="true"></span>{{label}}</button>
+  {{/each}}
+  <div class="rc-tab-menu-section rc-sec">{{localize "ROLLCALL.Tab.Filter.Include"}}</div>
+  {{#each include}}
+    <button type="button" class="rc-tab-option" role="option" aria-selected="{{on}}" data-action="pickOption"
+      data-kind="{{kind}}" data-value="{{value}}"><span class="rc-tab-box {{#if on}}is-on{{/if}}"
+        aria-hidden="true"></span>{{label}}{{#if gm}}<span
+          class="rc-tab-hint">{{localize "ROLLCALL.Tab.GmHint"}}</span>{{/if}}</button>
+  {{/each}}
+{{else}}
+  <button type="button" class="rc-tab-option is-primary" role="option" data-action="pickOption" data-kind="names"
+    data-value="{{text}}">{{localize "ROLLCALL.Tab.Filter.NameContains" name=text}}<span
+      class="rc-tab-hint">{{localize "ROLLCALL.Tab.EnterHint"}}</span></button>
+  {{#if types.length}}
+    <div class="rc-tab-menu-section rc-sec">{{localize "ROLLCALL.Tab.Filter.Type"}}</div>
+    {{#each types}}
+      <button type="button" class="rc-tab-option" role="option" aria-selected="{{on}}" data-action="pickOption"
+        data-kind="{{kind}}" data-value="{{value}}"><span class="rc-tab-box {{#if on}}is-on{{/if}}"
+          aria-hidden="true"></span>{{label}}<span class="rc-tab-hint">{{this.count}}</span></button>
+    {{/each}}
+  {{/if}}
+  {{#if combatants.length}}
+    <div class="rc-tab-menu-section rc-sec">{{localize "ROLLCALL.Tab.Filter.Combatant"}}</div>
+    {{#each combatants}}
+      <button type="button" class="rc-tab-option" role="option" data-action="pickOption" data-kind="combatant"
+        data-value="{{id}}">{{label}}{{#if group}}<span
+            class="rc-tab-hint">{{localize "ROLLCALL.Tab.Filter.Group"}}</span>{{/if}}</button>
+    {{/each}}
+  {{/if}}
+{{/if}}

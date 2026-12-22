@@ -1,5 +1,5 @@
 import { MODULE } from '../constants.mjs';
-import { viewedCombat } from '../utils/_module.mjs';
+import { viewedCombat } from '../utils/combat.mjs';
 
 /** Turn keybindings: GM next and previous turn, and end turn for the active combatant's owner. Unbound by default. */
 export class Keybindings {
@@ -10,8 +10,7 @@ export class Keybindings {
         name,
         editable: [],
         onDown,
-        restricted,
-        precedence: CONST.KEYBINDING_PRECEDENCE.NORMAL
+        restricted
       });
     register(MODULE.KEYBINDINGS.NEXT_TURN, 'ROLLCALL.Keybindings.NextTurn.Name', () => Keybindings.#turn('nextTurn'), true);
     register(MODULE.KEYBINDINGS.PREVIOUS_TURN, 'ROLLCALL.Keybindings.PreviousTurn.Name', () => Keybindings.#turn('previousTurn'), true);

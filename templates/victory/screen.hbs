@@ -1,0 +1,23 @@
+<div class="rc-victory-screen" data-action="dismiss">
+  <div class="rc-victory-title">{{localize 'ROLLCALL.Recap.Victory'}}</div>
+  <div class="rc-victory-meta">{{meta}}</div>
+  <ul class="rc-victory-party" style="--party: {{party.length}}">
+    {{#each party}}
+      <li class="rc-hero" style="--index: {{@index}}">
+        <div class="rc-hero-card">
+          <div class="rc-hero-face rc-lattice is-back"><i class="fa-solid fa-dice-d20" aria-hidden="true"></i></div>
+          <div class="rc-hero-face">
+            <div class="rc-hero-art" style="background-image: url(&quot;{{img}}&quot;)"></div>
+            <div class="rc-hero-name">{{name}}</div>
+            {{#if health}}
+              <div class="rc-hero-hp">
+                <div class="is-{{health.tier}}" style="--health: {{health.percent}}%"></div>
+              </div>
+            {{/if}}
+            <div class="rc-hero-shine rc-shine"></div>
+          </div>
+        </div>
+      </li>
+    {{/each}}
+  </ul>
+</div>

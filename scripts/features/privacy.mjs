@@ -1,23 +1,32 @@
 import { MODULE } from '../constants.mjs';
-import { canSee, displayName, onSettingChange, viewedCombat } from '../utils/_module.mjs';
+import { isEvent, viewedCombat } from '../utils/combat.mjs';
+import { canSee, displayName, maskedName, nextMaskNumber } from '../utils/privacy.mjs';
+import { onSettingChange, suiteEnabled } from '../utils/settings.mjs';
 
 /** Hides combatant details from players in the core tracker and on the canvas. */
 export class Privacy {
-  /** @type {Set<string>} Combatant ids this client already reported as seen. */
+  /** @type {Set<string>} Combatant ids this client reported as seen in the last few seconds. */
   static #reported = new Set();
+
+  /** @type {number} Milliseconds before a sighting is reported again. */
+  static #REPORT_AGAIN = 5000;
 
   /**
    * Hook into the core tracker and combatant lifecycle when the feature is enabled.
    * @param {object} atlas ATLAS registration handle, used to relay sightings to the primary GM.
    */
   static register(atlas) {
-    if (!game.settings.get(MODULE.ID, MODULE.SETTINGS.PRIVACY_ENABLED)) return;
+    if (!suiteEnabled(MODULE.SUITES.PRIVACY)) return;
     Hooks.on('preCreateCombatant', Privacy.#hideOnCreate);
+    Hooks.on('preCreateCombatant', Privacy.#numberOnCreate);
     Hooks.on('preUpdateCombatant', Privacy.#clearAutoHidden);
+    Hooks.on('preUpdateCombatant', Privacy.#numberOnReveal);
     Hooks.on(MODULE.RELAY.REVEAL, Privacy.#onReveal);
     onSettingChange([MODULE.SETTINGS.NAME_MASK, MODULE.SETTINGS.PRIVACY_RULES], () => ui.combat.render());
+    onSettingChange([MODULE.SETTINGS.NAME_MASK], Privacy.#renumber);
     const report = () => Privacy.#reportSeen(atlas);
     for (const hook of ['sightRefresh', 'createCombatant']) Hooks.on(hook, report);
+    Hooks.on('refreshToken', foundry.utils.debounce(report, 100));
     Hooks.on('updateCombatant', (combatant, changes) => 'hidden' in changes && combatant.token?.object?.renderFlags.set({ refreshTurnMarker: true }));
   }
 
@@ -25,7 +34,7 @@ export class Privacy {
    * Mask the core tracker's row data and group names.
    */
   static patchCore() {
-    if (!game.settings.get(MODULE.ID, MODULE.SETTINGS.PRIVACY_ENABLED)) return;
+    if (!suiteEnabled(MODULE.SUITES.PRIVACY)) return;
     const token = CONFIG.Token.objectClass.prototype;
     const refreshMarker = token._refreshTurnMarker;
     token._refreshTurnMarker = function (...args) {
@@ -41,7 +50,7 @@ export class Privacy {
     if (!groupName) return;
     Tracker.getGroupName = function (combatants) {
       const masked = Privacy.#active() && combatants.find((combatant) => !canSee(game.user, combatant, 'name'));
-      return masked ? displayName(game.user, masked) : groupName.call(this, combatants);
+      return masked ? displayName(game.user, masked, { numbered: false }) : groupName.call(this, combatants);
     };
   }
 
@@ -73,8 +82,51 @@ export class Privacy {
    * @param {Combatant} combatant The combatant being created.
    */
   static #hideOnCreate(combatant) {
-    if (!game.settings.get(MODULE.ID, MODULE.SETTINGS.PRIVACY_ENABLED) || !game.settings.get(MODULE.ID, MODULE.SETTINGS.HIDE_UNTIL_SEEN) || combatant.hasPlayerOwner) return;
+    if (
+      !game.settings.get(MODULE.ID, MODULE.SETTINGS.PRIVACY_ENABLED) ||
+      !game.settings.get(MODULE.ID, MODULE.SETTINGS.HIDE_UNTIL_SEEN) ||
+      combatant.hasPlayerOwner ||
+      combatant.hidden ||
+      isEvent(combatant)
+    )
+      return;
     combatant.updateSource({ hidden: true, flags: { [MODULE.ID]: { [MODULE.FLAGS.AUTO_HIDDEN]: true } } });
+  }
+
+  /**
+   * Give a visible NPC its mask number as it joins.
+   * @param {Combatant} combatant The combatant being created.
+   */
+  static #numberOnCreate(combatant) {
+    if (combatant.hasPlayerOwner || combatant.hidden || isEvent(combatant) || combatant.getFlag(MODULE.ID, MODULE.FLAGS.MASK_NUMBER)) return;
+    combatant.updateSource({ [`flags.${MODULE.ID}.${MODULE.FLAGS.MASK_NUMBER}`]: nextMaskNumber(combatant) });
+  }
+
+  /**
+   * Give a hidden NPC its mask number when it is revealed, after every number already shown.
+   * @param {Combatant} combatant The combatant being updated.
+   * @param {object} changes Pending changes.
+   */
+  static #numberOnReveal(combatant, changes) {
+    if (changes.hidden !== false || combatant.hasPlayerOwner || isEvent(combatant) || combatant.getFlag(MODULE.ID, MODULE.FLAGS.MASK_NUMBER)) return;
+    foundry.utils.setProperty(changes, `flags.${MODULE.ID}.${MODULE.FLAGS.MASK_NUMBER}`, nextMaskNumber(combatant));
+  }
+
+  /** On the primary GM, give combatants new mask numbers where a changed masked name leaves two sharing one. */
+  static #renumber() {
+    if (!ATLAS.isPrimaryGM) return;
+    for (const combat of game.combats) {
+      const labels = new Set();
+      const updates = [];
+      for (const combatant of combat.combatants) {
+        const number = combatant.getFlag(MODULE.ID, MODULE.FLAGS.MASK_NUMBER);
+        if (!number) continue;
+        const label = `${maskedName(combatant)} ${number}`;
+        if (labels.has(label)) updates.push({ _id: combatant.id, [`flags.${MODULE.ID}.${MODULE.FLAGS.MASK_NUMBER}`]: nextMaskNumber(combatant) });
+        labels.add(label);
+      }
+      if (updates.length) combat.updateEmbeddedDocuments('Combatant', updates);
+    }
   }
 
   /**
@@ -87,7 +139,7 @@ export class Privacy {
   }
 
   /**
-   * Tell the primary GM which auto-hidden combatants this player can now see.
+   * Tell the primary GM which auto-hidden combatants this player can now see, and again later while they stay hidden.
    * @param {object} atlas ATLAS registration handle.
    */
   static #reportSeen(atlas) {
@@ -97,10 +149,14 @@ export class Privacy {
     const seen = combat.combatants.filter(
       (combatant) => combatant.hidden && combatant.getFlag(MODULE.ID, MODULE.FLAGS.AUTO_HIDDEN) && !Privacy.#reported.has(combatant.id) && combatant.token?.object?.isVisible
     );
-    if (!seen.length || !game.users.activeGM) return;
+    if (!seen.length) return;
     const ids = seen.map((combatant) => combatant.id);
     for (const id of ids) Privacy.#reported.add(id);
-    atlas.broadcast(MODULE.RELAY.REVEAL, combat.id, ids);
+    if (game.users.activeGM) atlas.broadcast(MODULE.RELAY.REVEAL, combat.id, ids);
+    setTimeout(() => {
+      for (const id of ids) Privacy.#reported.delete(id);
+      Privacy.#reportSeen(atlas);
+    }, Privacy.#REPORT_AGAIN);
   }
 
   /**

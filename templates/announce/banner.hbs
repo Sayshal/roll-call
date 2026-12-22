@@ -1,36 +1,76 @@
-<div class="roll-call rc-announce rc-announce-{{view}} is-{{variant}}" aria-live="polite">
+<div class="roll-call rc-announce is-{{variant}}" aria-live="polite">
   {{#if glow}}
     <div class="rc-edge"></div>
   {{/if}}
-  {{#if (eq variant "ondeck")}}
-    <div class="rc-notice">
-      {{#if img}}<div class="rc-notice-art" style="background-image: url('{{img}}')"></div>{{/if}}
-      <div>
-        <div class="rc-notice-title">{{title}}</div>
-        {{#if subtitle}}<div class="rc-notice-sub">{{subtitle}}</div>{{/if}}
+  {{#if (eq variant "pick")}}
+    <div class="rc-deal">
+      <div class="rc-deal-head">
+        <span class="rc-deal-rule"></span>
+        <span class="rc-deal-title">{{title}}</span>
+        <span class="rc-deal-rule is-right"></span>
+      </div>
+      <div class="rc-pick-choices">
+        {{#each rows}}
+          <button type="button" class="rc-deal-card rc-pick-choice{{#if enemy}} is-enemy{{/if}}" data-action="pick"
+            data-combatant-id="{{id}}" style="--rc-pick-index: {{@index}}">
+            <div class="rc-deal-flip">
+              <div class="rc-deal-face rc-lattice is-back"><i class="fa-solid fa-dice-d20" aria-hidden="true"></i></div>
+              <div class="rc-deal-face is-front">
+                <div class="rc-deal-art" style="background-image: url(&quot;{{img}}&quot;)"></div>
+                <div class="rc-deal-name">{{name}}</div>
+              </div>
+            </div>
+          </button>
+        {{/each}}
       </div>
     </div>
+  {{else if (eq variant "boss")}}
+    <div class="rc-fall">
+      <div class="rc-fall-text">
+        <div class="rc-fall-title">{{title}}</div>
+        <div class="rc-fall-name">{{name}}</div>
+      </div>
+    </div>
+  {{else if (eq variant "gag")}}
+    <div class="rc-gag">
+      <canvas role="img" aria-label="{{title}}"></canvas>
+      <div class="rc-gag-name">{{name}}</div>
+    </div>
   {{else if banner}}
-    <div class="rc-banner">
-      <div class="rc-banner-line"></div>
-      <div class="rc-banner-line is-bottom"></div>
-      <div class="rc-banner-tip"></div>
-      <div class="rc-banner-roller"></div>
-      <div class="rc-banner-roller is-right"></div>
-      <div class="rc-banner-row rc-upright">
-        {{#if img}}
-          <div class="rc-banner-art" style="background-image: url('{{img}}')"></div>
-        {{/if}}
-        <div class="rc-banner-text">
-          <div class="rc-banner-title">{{title}}</div>
-          {{#if subtitle}}
-            <div class="rc-banner-sub">{{subtitle}}</div>
+    <div class="rc-deal">
+      <div class="rc-deal-head">
+        <span class="rc-deal-rule"></span>
+        <span class="rc-deal-title">{{title}}</span>
+        <span class="rc-deal-rule is-right"></span>
+      </div>
+      <div class="rc-deal-card">
+        <div class="rc-deal-flash"></div>
+        <div class="rc-deal-flip">
+          {{#if mask}}
+            <div class="rc-deal-face rc-lattice is-back is-mystery">
+              <div class="rc-deal-art" style="background-image: url(&quot;{{img}}&quot;)"></div>
+              <div class="rc-deal-name">{{mask}}</div>
+            </div>
+          {{else}}
+            <div class="rc-deal-face rc-lattice is-back"><i class="fa-solid fa-dice-d20" aria-hidden="true"></i></div>
           {{/if}}
+          <div class="rc-deal-face is-front">
+            {{#if img}}
+              <div class="rc-deal-art" style="background-image: url(&quot;{{img}}&quot;)"></div>
+            {{else}}
+              <div class="rc-deal-art is-icon"><i class="fa-solid {{icon}}" aria-hidden="true"></i></div>
+            {{/if}}
+            {{#if name}}
+              <div class="rc-deal-name">{{name}}</div>
+            {{/if}}
+            <div class="rc-deal-chips">
+              {{#each chips}}<span class="rc-deal-chip">{{this}}</span>{{/each}}
+              {{#if tag}}<span class="rc-deal-chip is-tag"><i class="fa-solid fa-bell" aria-hidden="true"></i>
+                  {{tag}}</span>{{/if}}
+            </div>
+            <div class="rc-deal-shine rc-shine"></div>
+          </div>
         </div>
-        {{#if tag}}
-          <div class="rc-banner-tag"><span class="rc-upright"><i class="fa-solid fa-bell" aria-hidden="true"></i>
-              {{tag}}</span></div>
-        {{/if}}
       </div>
     </div>
   {{/if}}

@@ -1,0 +1,16 @@
+<div class="rc-boss {{#unless known}}is-unknown{{/unless}}" data-combatant-id="{{id}}">
+  <div class="rc-boss-art" data-tooltip="{{localize 'ROLLCALL.Boss.Move'}}">
+    <div style="background-image: url(&quot;{{img}}&quot;)"></div>
+  </div>
+  <div class="rc-boss-main">
+    <div class="rc-boss-head">
+      <span class="rc-boss-name">{{name}}</span>
+      {{#if label}}<span class="rc-boss-label">{{label}}</span>{{/if}}
+    </div>
+    <div class="rc-boss-track">
+      {{#if temp}}
+        <div class="rc-boss-temp" style="--rc-boss-temp: {{temp}}"></div>
+      {{/if}}
+    </div>
+  </div>
+</div>

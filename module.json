@@ -16,6 +16,11 @@
   "description": "A combat tracker dock on the play surface, with privacy rules, health estimates, turn reminders and a turn timer.",
   "download": "",
   "esmodules": ["roll-call.mjs"],
+  "documentTypes": {
+    "RegionBehavior": {
+      "coverObstacle": {}
+    }
+  },
   "flags": {
     "hotReload": {
       "extensions": ["css", "html", "hbs", "json"],

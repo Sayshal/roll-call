@@ -1,0 +1,62 @@
+<header class="rc-tab-head">
+  <div class="rc-tab-head-line">
+    {{#if hasCombat}}
+      <h2 class="rc-tab-name" {{#if isGM}}data-tooltip="{{localize "COMBAT.ACTIONS.EditName"}}" {{/if}}>{{name}}</h2>
+      {{#if difficulty}}
+        <span class="rc-tab-difficulty is-{{difficulty.id}}" data-tooltip="{{difficulty.tooltip}}"><i
+            class="fa-regular {{difficulty.icon}}" aria-hidden="true"></i>{{difficulty.label}}</span>
+      {{/if}}
+    {{else}}
+      <h2 class="rc-tab-name is-empty">{{localize "ROLLCALL.Tab.NoEncounter"}}</h2>
+    {{/if}}
+    {{#if isGM}}
+      {{#if (gt combats.length 1)}}
+        <span class="rc-tab-switch">
+          <button type="button" class="inline-control icon fa-solid fa-caret-left rc-btn-icon" data-action="cycleCombat"
+            {{#if previousId}}data-combat-id="{{previousId}}" {{else}}disabled{{/if}} data-tooltip
+            aria-label="{{localize "COMBAT.EncounterPrevious"}}"></button>
+          <span>{{currentIndex}} / {{combats.length}}</span>
+          <button type="button" class="inline-control icon fa-solid fa-caret-right rc-btn-icon"
+            data-action="cycleCombat" {{#if nextId}}data-combat-id="{{nextId}}" {{else}}disabled{{/if}} data-tooltip
+            aria-label="{{localize "COMBAT.EncounterNext"}}"></button>
+        </span>
+      {{/if}}
+      <button type="button" class="inline-control icon fa-solid fa-ellipsis-vertical encounter-context-menu rc-btn-icon"
+        data-tooltip aria-label="{{localize "ROLLCALL.Tab.EncounterMenu"}}"></button>
+    {{/if}}
+  </div>
+  {{#if hasCombat}}
+    <div class="rc-tab-head-line rc-tab-round-line">
+      <div class="rc-tab-round {{#unless round}}is-waiting{{/unless}}">
+        {{#if round}}
+          <span class="rc-tab-round-label">{{localize "COMBAT.FIELDS.round.label"}}</span><span
+            class="rc-tab-round-value">{{this.round}}</span>
+        {{else}}
+          <span class="rc-tab-round-label">{{localize "COMBAT.NotStarted"}}</span>
+        {{/if}}
+      </div>
+      {{#if isGM}}
+        <span class="rc-tab-rolls">
+          <button type="button" class="inline-control combat-control icon fa-solid fa-users rc-btn-icon"
+            data-action="rollAll" data-tooltip aria-label="{{localize "COMBAT.RollAll"}}"></button>
+          <button type="button" class="inline-control combat-control icon fa-solid fa-users-cog rc-btn-icon"
+            data-action="rollNPC" data-tooltip aria-label="{{localize "COMBAT.RollNPC"}}"></button>
+          {{#if canAddEvent}}<button type="button"
+              class="inline-control combat-control icon fa-solid fa-hourglass-half rc-btn-icon" data-action="addEvent"
+              data-tooltip aria-label="{{localize "ROLLCALL.RoundEvents.Add"}}"></button>{{/if}}
+        </span>
+      {{/if}}
+    </div>
+    {{#if logEnabled}}
+      <nav class="rc-tab-views" aria-label="{{localize "ROLLCALL.Tab.Views"}}">
+        <button type="button" class="{{#if (eq view "tracker")}}active{{/if}}" data-action="switchView"
+          data-view="tracker" aria-pressed="{{eq view "tracker"}}">{{localize "ROLLCALL.Tab.View.Tracker"}}</button>
+        <button type="button" class="{{#if (eq view "log")}}active{{/if}}" data-action="switchView" data-view="log"
+          aria-pressed="{{eq view "log"}}">{{localize "ROLLCALL.Tab.View.Log"}}</button>
+      </nav>
+    {{/if}}
+  {{else if isGM}}
+    <button type="button" class="rc-tab-create rc-btn-primary" data-action="createCombat"><i class="fa-solid fa-plus"
+        aria-hidden="true"></i> {{localize "COMBAT.Create"}}</button>
+  {{/if}}
+</header>

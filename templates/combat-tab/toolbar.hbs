@@ -1,0 +1,23 @@
+<div class="rc-tab-toolbar" {{#if hidden}}hidden{{/if}}>
+  <div class="rc-tab-search">
+    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+    <input type="search" value="{{text}}" placeholder="{{localize "ROLLCALL.Tab.Search"}}"
+      aria-label="{{localize "ROLLCALL.Tab.SearchLabel"}}" autocomplete="off">
+    {{#if (or pills.length text)}}
+      <button type="button" class="rc-tab-clear rc-btn-icon" data-action="clearFilters" data-tooltip
+        aria-label="{{localize "ROLLCALL.Tab.ClearFilters"}}"><i class="fa-solid fa-xmark"
+          aria-hidden="true"></i></button>
+    {{/if}}
+    <div class="rc-tab-menu" role="listbox" aria-multiselectable="true" hidden></div>
+  </div>
+  {{#if pills.length}}
+    <div class="rc-tab-pills">
+      {{#each pills}}
+        <span class="rc-tab-pill rc-pill {{css}}">{{label}}<button type="button" class="rc-btn-icon"
+            data-action="removePill" data-kind="{{kind}}" data-value="{{value}}"
+            aria-label="{{localize "ROLLCALL.Tab.RemoveFilter" name=label}}"><i class="fa-solid fa-xmark"
+              aria-hidden="true"></i></button></span>
+      {{/each}}
+    </div>
+  {{/if}}
+</div>
