@@ -234,7 +234,7 @@ function settingsTable(adapter) {
       [K.DOCK_HIDDEN, toggle(), CLIENT],
       [K.DOCK_VIEW, select('blade', { blade: 'ROLLCALL.View.Blade', codex: 'ROLLCALL.View.Codex' }), CLIENT],
       [K.DOCK_ORDER, select('view', { view: 'ROLLCALL.Settings.DockOrder.View', activeFirst: 'ROLLCALL.Settings.DockOrder.ActiveFirst', fixed: 'ROLLCALL.Settings.DockOrder.Fixed' })],
-      [K.DOCK_TOKEN_ART, toggle(), CLIENT],
+      [K.DOCK_TOKEN_ART, toggle()],
       [K.DOCK_LOCKED, toggle(), { onChange: (locked) => locked && unhideDock() }],
       [K.DOCK_PLAYER_VISIBILITY, select('showCombat', { showCombat: 'ROLLCALL.Settings.DockPlayerVisibility.Combat', showEncounter: 'ROLLCALL.Settings.DockPlayerVisibility.Encounter' })],
       [
@@ -566,7 +566,6 @@ export function registerSettings() {
     restricted: false
   });
   for (const setting of Object.values(settingsTable(adapter)).flat()) register(...setting);
-  migrateDockArt();
   Hooks.once('ready', onReady);
 }
 
@@ -587,14 +586,6 @@ function unhideDock() {
   if (!game.user.isGM && game.settings.get(MODULE.ID, K.DOCK_HIDDEN)) game.settings.set(MODULE.ID, K.DOCK_HIDDEN, false);
 }
 
-/** Carry over this device's old Token or Portrait card art choice, now a checkbox. */
-function migrateDockArt() {
-  const oldArt = localStorage.getItem(`${MODULE.ID}.dockArt`);
-  if (!oldArt) return;
-  localStorage.removeItem(`${MODULE.ID}.dockArt`);
-  game.settings.set(MODULE.ID, K.DOCK_TOKEN_ART, JSON.parse(oldArt) === 'token');
-}
-
 /**
  * Apply the dock lock, then carry over old setting values.
  */
@@ -606,6 +597,8 @@ function onReady() {
   if (!game.user.isGM) return;
   const mask = { generic: '', token: '{token.name}', actor: '{actor.name}' }[game.settings.get(MODULE.ID, K.NAME_MASK)];
   const world = game.settings.storage.get('world');
+  const oldArt = localStorage.getItem(`${MODULE.ID}.${K.DOCK_TOKEN_ART}`) ?? localStorage.getItem(`${MODULE.ID}.dockArt`);
+  if (['true', '"token"'].includes(oldArt) && !world.getSetting(`${MODULE.ID}.${K.DOCK_TOKEN_ART}`)) game.settings.set(MODULE.ID, K.DOCK_TOKEN_ART, true);
   const upgrading = !world.getSetting(`${MODULE.ID}.${K.FOCUS_AREAS}`);
   if (upgrading && mask !== undefined) game.settings.set(MODULE.ID, K.NAME_MASK, mask);
   const estimates = world.getSetting(`${MODULE.ID}.healthEstimateEnabled`)?._source.value;
