@@ -1,10 +1,10 @@
 # Roll Call
 
+![Roll Call](https://wiki.3deathsaves.com/roll-call/banner.png)
+
 Keep your eyes on the fight.
 
 Roll Call puts initiative front and center with a customizable combat dock, a smarter combat tab, roll requests, and a pile of tools to keep combat moving. Give your players a better view of the action and yourself a little less to juggle.
-
-![The Roll Call combat dock](https://wiki.3deathsaves.com/roll-call/hero.png)
 
 ![GitHub release](https://img.shields.io/github/v/release/Sayshal/roll-call?style=for-the-badge)
 ![GitHub Downloads (specific asset, all releases)](<https://img.shields.io/github/downloads/Sayshal/roll-call/module.zip?style=for-the-badge&logo=foundryvirtualtabletop&logoColor=white&logoSize=auto&label=Downloads%20(Total)&color=ff144f>)
@@ -15,6 +15,8 @@ Roll Call puts initiative front and center with a customizable combat dock, a sm
 **[Read the Wiki](https://wiki.3deathsaves.com/roll-call/)** for guides, the full settings reference, and the adapter API.
 
 ---
+
+![The Roll Call combat dock](https://wiki.3deathsaves.com/roll-call/hero.png)
 
 ## What You Get
 
