@@ -6,7 +6,8 @@
   position: fixed;
   pointer-events: none;
 
-  body:has(> .rc-vs) & {
+  .rc-vs ~ &,
+  &:has(~ .rc-vs) {
     visibility: hidden;
   }
 

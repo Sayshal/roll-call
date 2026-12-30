@@ -74,8 +74,7 @@ export class VsScreen extends HandlebarsApplicationMixin(ApplicationV2) {
   #show(combatId) {
     if (!game.combats.get(combatId)?.turns.some((combatant) => combatant.visible)) return;
     this.#combatId = combatId;
-    this.#release?.();
-    this.#release = holdAnnouncements();
+    this.#release ??= holdAnnouncements();
     clearTimeout(this.#timer);
     this.element?.classList.remove('is-leaving');
     this.render({ force: true });
@@ -86,6 +85,7 @@ export class VsScreen extends HandlebarsApplicationMixin(ApplicationV2) {
   _onClose(options) {
     super._onClose(options);
     this.#release?.();
+    this.#release = null;
   }
 
   /** Fade out, then close. */
