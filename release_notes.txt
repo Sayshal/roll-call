@@ -1,3 +1,3 @@
-## New Features
+## Bug Fixes
 
-- "Use Token Art for Cards" is now one world setting the GM controls instead of each device's own choice. Players no longer see it, and a GM who had it on keeps it on
+- Turn banners and other announcements waiting behind the Versus screen are no longer lost when the GM clicks "Show Versus Screen" again while it is up. They play after it closes
