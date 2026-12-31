@@ -10,13 +10,25 @@ export function panToCombatant(combatant) {
 }
 
 /**
- * Control and pan to a combatant's token on click, or open its sheet on double-click.
+ * Pan to a clicked combatant the user does not own, where core would drop the user's own selection.
+ * @param {PointerEvent} event The triggering event.
+ * @param {Combatant|undefined} combatant The combatant.
+ * @returns {boolean} Whether the click was handled.
+ */
+export function panToUnowned(event, combatant) {
+  if (event.type === 'dblclick' || !combatant?.token || combatant.isOwner || event.target.closest('button, input')) return false;
+  panToCombatant(combatant);
+  return true;
+}
+
+/**
+ * Control and pan to a combatant's token on click, or open its sheet on double-click. One the user does not own is only panned to.
  * @param {PointerEvent} event The triggering event.
  * @param {HTMLElement} target Element carrying `data-combatant-id`.
  * @returns {void}
  */
 export function activateCombatant(event, target) {
-  return ui.combat._onCombatantMouseDown(event, target);
+  if (!panToUnowned(event, combatantFor(target))) ui.combat._onCombatantMouseDown(event, target);
 }
 
 /**

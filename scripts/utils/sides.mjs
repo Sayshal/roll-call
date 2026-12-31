@@ -187,6 +187,17 @@ export function sideActive(combatant) {
 }
 
 /**
+ * Whether the last turn change stayed on one side, as when the side ending a round also opens the next. Side mode only.
+ * @param {Combat} combat The combat.
+ * @param {{round: number, combatantId: string}} [prior] The round and combatant id before the change.
+ * @returns {boolean} Whether the same side is still acting.
+ */
+export function sideContinues(combat, prior = combat.previous) {
+  const before = combat.combatants.get(prior?.combatantId);
+  return prior?.round === combat.round && !!before && sideActive(before);
+}
+
+/**
  * Mark combatants done with their side turn, or unmark them all when every one is already done.
  * @param {Combatant[]} combatants The combatants, all in one combat.
  * @returns {Promise<Combatant[]>} The updates.

@@ -1,5 +1,5 @@
 import { MODULE } from '../../constants.mjs';
-import { initiativeMode, registerDefeatWatcher } from '../../utils/combat.mjs';
+import { registerDefeatWatcher } from '../../utils/combat.mjs';
 import { initiativeRolling } from '../../utils/dice.mjs';
 import { upNext } from '../../utils/round-events.mjs';
 import { cachedSetting, onSettingChange, suiteEnabled } from '../../utils/settings.mjs';
@@ -39,6 +39,7 @@ export class UpNext {
       UpNext.#clear();
       update();
     });
+    onSettingChange([MODULE.SETTINGS.INITIATIVE_REROLL], update);
     Hooks.on('refreshToken', (token, flags) => {
       if (token !== UpNext.#token) return;
       if (flags.refreshSize || flags.refreshMesh) UpNext.#draw(token);
@@ -48,13 +49,13 @@ export class UpNext {
   }
 
   /**
-   * The token of the next combatant, when this user is shown it. Only standard initiative has a set order.
+   * The token of the next combatant, when this user is shown it.
    * @returns {Token|null} Token.
    */
   static #nextToken() {
     const { enabled, owners } = cachedSetting(MODULE.SETTINGS.MARKER_FRAMES).next;
     const combat = game.combat;
-    const next = enabled && initiativeMode() === 'standard' && canvas.ready && combat?.started ? upNext(combat) : null;
+    const next = enabled && canvas.ready && combat?.started ? upNext(combat) : null;
     if (!next?.visible || next === combat.combatant) return null;
     if (owners && !next.isOwner) return null;
     return next.token?.object ?? null;

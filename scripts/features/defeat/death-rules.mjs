@@ -212,10 +212,12 @@ export class DeathRules {
 
 /** Forces every death save, however it was started, to post with the world's chosen message mode. */
 export class DeathSaves {
-  /** Watch new chat messages while the Privacy suite is on. */
+  /** Watch death save rolls, their window and new chat messages while the Privacy suite is on. */
   static register() {
     if (!suiteEnabled(MODULE.SUITES.PRIVACY)) return;
     Hooks.on('preCreateChatMessage', DeathSaves.#onPreCreate);
+    Hooks.on('dnd5e.preRollDeathSaveV2', DeathSaves.#onPreRoll);
+    Hooks.on('renderRollConfigurationDialog', DeathSaves.#onRenderDialog);
     Hooks.on('renderActorSheetV2', DeathSaves.#onRenderSheet);
   }
 
@@ -230,10 +232,32 @@ export class DeathSaves {
   }
 
   /**
-   * Apply the forced mode to a death save message before it is created.
+   * Open the system's roll window on the forced mode. Request cards bring their own.
+   * @param {object} _config The roll configuration.
+   * @param {object} _dialog The dialog configuration.
+   * @param {object} message The message configuration.
+   */
+  static #onPreRoll(_config, _dialog, message) {
+    if (message.create !== false) message.rollMode = game.settings.get(MODULE.ID, MODULE.SETTINGS.DEATH_SAVE_MODE);
+  }
+
+  /**
+   * Lock the roll window's mode for a death save.
+   * @param {foundry.applications.api.ApplicationV2} app The roll window.
+   * @param {HTMLElement} element Its element.
+   */
+  static #onRenderDialog(app, element) {
+    const select = app.config?.saveType === 'death' && element.querySelector('[name="rollMode"]');
+    if (select) select.disabled = true;
+  }
+
+  /**
+   * Apply the forced mode to a death save message before it is created, in place of the roller's own mode.
    * @param {ChatMessage} message The pending message.
    */
   static #onPreCreate(message) {
-    if (getAdapter().isDeathSave(message)) message.applyMode(game.settings.get(MODULE.ID, MODULE.SETTINGS.DEATH_SAVE_MODE));
+    if (!getAdapter().isDeathSave(message)) return;
+    message.updateSource({ whisper: [] });
+    message.applyMode(game.settings.get(MODULE.ID, MODULE.SETTINGS.DEATH_SAVE_MODE));
   }
 }

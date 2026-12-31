@@ -140,6 +140,7 @@ Hooks.once('setup', () => {
   Initiative.patchRoll();
   Initiative.patchStart();
   Initiative.patchRound();
+  Initiative.patchNext();
   InitiativeModes.patch();
   BossPicker.patchStart((combat) => Initiative.asksBeforeStart(combat));
   guardAdvances();

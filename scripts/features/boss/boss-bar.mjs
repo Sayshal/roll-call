@@ -10,6 +10,7 @@ import { applyPlacement, dragDock } from '../../utils/placement.mjs';
 import { canSee, displayName } from '../../utils/privacy.mjs';
 import { cachedSetting, onSettingChange, suiteEnabled } from '../../utils/settings.mjs';
 import { Blood } from '../defeat/blood.mjs';
+import { RollCallDock } from '../dock/dock.mjs';
 import { shatter } from './boss-fall.mjs';
 import { BossLiquid } from './boss-liquid.mjs';
 
@@ -64,7 +65,7 @@ export class BossBar extends HandlebarsApplicationMixin(ApplicationV2) {
     const place = foundry.utils.debounce(() => bar.#place(), 350);
     onSettingChange([MODULE.SETTINGS.BOSS_BAR_POSITION], () => bar.#place());
     window.addEventListener('resize', place);
-    for (const hook of ['renderRollCallDock', 'closeRollCallDock', 'collapseSidebar', 'changeSidebarTab', 'renderHotbar']) Hooks.on(hook, place);
+    for (const hook of [`render${RollCallDock.name}`, `close${RollCallDock.name}`, 'collapseSidebar', 'changeSidebarTab', 'renderHotbar']) Hooks.on(hook, place);
     onSettingChange([MODULE.SETTINGS.DOCK_PLACEMENT, MODULE.SETTINGS.DOCK_FORCED_EDGE, MODULE.SETTINGS.DOCK_SCALE], place);
     const { PRIVACY_RULES, HEALTH_BUCKETS, NAME_MASK, BOSS_BAR_ON_DEVICE, BOSS_BAR_BLOOD, BLOOD_COLOR, BLOOD_TYPE_COLORS } = MODULE.SETTINGS;
     onSettingChange([PRIVACY_RULES, HEALTH_BUCKETS, NAME_MASK, BOSS_BAR_ON_DEVICE, BOSS_BAR_BLOOD, BLOOD_COLOR, BLOOD_TYPE_COLORS], refresh);

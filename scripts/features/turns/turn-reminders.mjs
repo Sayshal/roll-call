@@ -1,13 +1,13 @@
 import { MODULE } from '../../constants.mjs';
 import { announce } from '../../utils/announce.mjs';
 import { combatantArt } from '../../utils/card-data.mjs';
-import { initiativeMode, sameGroup } from '../../utils/combat.mjs';
-import { panToCombatant } from '../../utils/core-actions.mjs';
+import { controlsCombatant, initiativeMode, sameGroup } from '../../utils/combat.mjs';
+import { panToCombatant, playCombatSound } from '../../utils/core-actions.mjs';
 import { initiativeLanded, turnHeld } from '../../utils/dice.mjs';
 import { displayName } from '../../utils/privacy.mjs';
 import { upNext } from '../../utils/round-events.mjs';
 import { suiteEnabled } from '../../utils/settings.mjs';
-import { sideActive } from '../../utils/sides.mjs';
+import { sideActive, sideContinues } from '../../utils/sides.mjs';
 
 /** Turn banner, glow, pan and token select. */
 export class TurnReminders {
@@ -64,7 +64,7 @@ export class TurnReminders {
     const { combatant } = combat;
     const nextCombatant = upNext(combat);
     if (initiativeMode() === 'side') {
-      TurnReminders.#onSideTurn(combat);
+      TurnReminders.#onSideTurn(combat, prior);
       return;
     }
     if (prior.round === combat.round && sameGroup(combat.combatants.get(prior.combatantId), combatant)) return;
@@ -82,11 +82,16 @@ export class TurnReminders {
 
   /**
    * Announce "your turn" once to every owner on the side that just became active.
+   * Core plays the turn sound for the first combatant's owner, and none as combat starts.
    * @param {Combat} combat The combat whose turn changed.
+   * @param {{round: number, combatantId: string}} prior The round and combatant id before the change.
    */
-  static #onSideTurn(combat) {
+  static #onSideTurn(combat, prior) {
+    if (sideContinues(combat, prior)) return;
     const mine = combat.combatants.find((combatant) => sideActive(combatant) && TurnReminders.#isMine(combatant));
-    if (mine) TurnReminders.#announceTurn(mine, [], () => !sideActive(mine));
+    if (!mine) return;
+    TurnReminders.#announceTurn(mine, [], () => !sideActive(mine));
+    if (prior.round && !controlsCombatant(game.user, combat.combatant)) playCombatSound(combat, 'yourTurn');
   }
 
   /**

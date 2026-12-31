@@ -1,6 +1,6 @@
 import { MODULE } from '../constants.mjs';
 import { initiativeMode, isEvent } from './combat.mjs';
-import { suiteEnabled } from './settings.mjs';
+import { cachedSetting, suiteEnabled } from './settings.mjs';
 
 const { DialogV2 } = foundry.applications.api;
 const { BooleanField, FilePathField, NumberField, StringField } = foundry.data.fields;
@@ -349,13 +349,16 @@ export function landingTurn(combat, round, turn) {
 }
 
 /**
- * The combatant whose turn comes after the current one.
+ * The combatant whose turn comes after the current one. Only standard initiative has a set order, and a reroll ends it with the round.
  * @param {Combat} combat The combat.
  * @returns {Combatant|undefined} The combatant.
  */
 export function upNext(combat) {
+  if (initiativeMode() !== 'standard') return;
   const { turn, round } = combat;
-  return openerOf(combat, leavingOn(combat, round), (turn ?? -1) + 1) ?? openerOf(combat, leavingOn(combat, round + 1));
+  const next = openerOf(combat, leavingOn(combat, round), (turn ?? -1) + 1);
+  if (next || (suiteEnabled(MODULE.SUITES.INITIATIVE) && cachedSetting(MODULE.SETTINGS.INITIATIVE_REROLL))) return next;
+  return openerOf(combat, leavingOn(combat, round + 1));
 }
 
 /**

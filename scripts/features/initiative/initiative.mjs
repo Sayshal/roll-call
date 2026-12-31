@@ -4,8 +4,8 @@ import { holdClock } from '../../utils/clock.mjs';
 import { emptyTurn, endOnLast, initiativeMode, isEvent } from '../../utils/combat.mjs';
 import { finishInitiative, initiativeRolling } from '../../utils/dice.mjs';
 import { nudgeRoll } from '../../utils/nudge.mjs';
-import { playersSee } from '../../utils/privacy.mjs';
-import { prepareOpening } from '../../utils/round-events.mjs';
+import { hidesUntilSeen, playersSee } from '../../utils/privacy.mjs';
+import { prepareOpening, upNext } from '../../utils/round-events.mjs';
 import { onSettingChange, suiteEnabled } from '../../utils/settings.mjs';
 import { BossPicker } from '../boss/boss-picker.mjs';
 import { Requests } from '../roll-bar/requests.mjs';
@@ -137,15 +137,47 @@ export class Initiative {
     onSettingChange([MODULE.SETTINGS.INITIATIVE_REVERSE], Initiative.#resort);
   }
 
-  /** Post initiative rolls as GM rolls for unowned combatants whose initiative Privacy hides from players. */
+  /** @type {WeakSet<Actor>} NPCs whose initiative window never opens on Public, so Public there is the GM's own pick. */
+  static #offered = new WeakSet();
+
+  /**
+   * Whether Privacy hides an NPC's initiative from players, in combat or as it is about to join.
+   * @param {Actor} actor The NPC.
+   * @returns {boolean} Whether any of its combatants is hidden.
+   */
+  static #hidesInitiative(actor) {
+    const combatants = game.combat?.combatants.filter((combatant) => combatant.actor === actor) ?? [];
+    if (combatants.length) return combatants.some((combatant) => !playersSee(combatant, 'initiative'));
+    const tokens = actor.getActiveTokens(false, true);
+    const joining = (tokens.length ? tokens : [null]).map((token) => ({ actor, token, hidden: hidesUntilSeen() || !!token?.hidden }));
+    return joining.some((combatant) => !playersSee(combatant, 'initiative'));
+  }
+
+  /**
+   * Open the system's initiative window on a GM roll instead of Public for an NPC whose initiative Privacy hides from players.
+   * @param {object} config The roll configuration.
+   * @param {object} _dialog The dialog configuration.
+   * @param {object} message The message configuration.
+   */
+  static #onPreRollDialog(config, _dialog, message) {
+    const { subject } = config;
+    Initiative.#offered.delete(subject);
+    if (subject.hasPlayerOwner || !Initiative.#hidesInitiative(subject)) return;
+    if (message.rollMode === 'public') message.rollMode = 'gm';
+    Initiative.#offered.add(subject);
+  }
+
+  /** Post initiative rolls as GM rolls for unowned combatants whose initiative Privacy hides from players, unless the GM picked another mode. */
   static patchRoll() {
     if (!suiteEnabled(MODULE.SUITES.PRIVACY)) return;
+    Hooks.on('dnd5e.preRollInitiativeDialogV2', Initiative.#onPreRollDialog);
     const proto = CONFIG.Combat.documentClass.prototype;
     const roll = proto.rollInitiative;
     proto.rollInitiative = async function (ids, options = {}) {
       ids = typeof ids === 'string' ? [ids] : ids;
       const mode = options.messageMode ?? options.messageOptions?.messageMode;
-      if (mode && mode !== 'public') return roll.call(this, ids, options);
+      const picked = ids.some((id) => Initiative.#offered.delete(this.combatants.get(id)?.actor));
+      if (mode && (mode !== 'public' || picked)) return roll.call(this, ids, options);
       const hidden = (id) => {
         const combatant = this.combatants.get(id);
         return !!combatant && !combatant.hasPlayerOwner && !playersSee(combatant, 'initiative');
@@ -315,6 +347,18 @@ export class Initiative {
     if (!ATLAS.isPrimaryGM || !combat || !user) return;
     const allowed = combat.getFlag(MODULE.ID, MODULE.FLAGS.REROLLING) ? user.isGM : combat.combatant?.testUserPermission(user, 'OWNER');
     if (allowed) return combat.nextRound();
+  }
+
+  /** Have core's Next sound follow the combatant Roll Call names as next, or nobody. */
+  static patchNext() {
+    if (!suiteEnabled(MODULE.SUITES.INITIATIVE)) return;
+    Object.defineProperty(CONFIG.Combat.documentClass.prototype, 'nextCombatant', {
+      configurable: true,
+      /** @returns {Combatant|null} The combatant named as next, if any. */
+      get() {
+        return upNext(this) ?? null;
+      }
+    });
   }
 
   /**

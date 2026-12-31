@@ -5,7 +5,7 @@ import { emptyTurn, endOnLast, initiativeMode, isEvent, onlineOwners, runOnce } 
 import { turnHeld } from '../../utils/dice.mjs';
 import { randomEntry } from '../../utils/effects.mjs';
 import { canSee, displayName } from '../../utils/privacy.mjs';
-import { ableCombatants, canClaim, combatantSide, pickChoices, pickLabel, roundPool, waitingToAct } from '../../utils/sides.mjs';
+import { ableCombatants, canClaim, combatantSide, pickChoices, pickLabel, roundPool, sideContinues, waitingToAct } from '../../utils/sides.mjs';
 import { Requests } from '../roll-bar/requests.mjs';
 
 /** Side, Zipper and Popcorn initiative: each drives core's turn order by writing ordering values into initiative. */
@@ -119,6 +119,18 @@ export class InitiativeModes {
     };
     proto.previousTurn = rewind;
     proto.previousRound = rewind;
+    if (mode === 'side') InitiativeModes.#patchTurnSound(proto);
+  }
+
+  /**
+   * Keep core's turn sound quiet while the acting side moves to its last combatant to end the round.
+   * @param {Combat} proto The combat document class's prototype.
+   */
+  static #patchTurnSound(proto) {
+    const playSound = proto._playCombatSound;
+    proto._playCombatSound = function (announcement) {
+      if (announcement !== 'yourTurn' || !sideContinues(this)) playSound.call(this, announcement);
+    };
   }
 
   /**

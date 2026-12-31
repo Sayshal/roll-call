@@ -2,6 +2,7 @@ import { getAdapter, registerAdapter } from './adapters/registry.mjs';
 import { MODULE } from './constants.mjs';
 import { Cover } from './features/cover/cover.mjs';
 import { Requests } from './features/roll-bar/requests.mjs';
+import { initiativeMode } from './utils/combat.mjs';
 import { logEntries } from './utils/damage-log.mjs';
 
 /** @type {object} Public Roll Call API. */
@@ -39,6 +40,10 @@ export const RollCallAPI = {
   /** @returns {object} The active system adapter. */
   get adapter() {
     return getAdapter();
+  },
+  /** @returns {string} The initiative mode: `standard`, `side`, `zipper` or `popcorn`. `standard` while the Initiative suite is off. */
+  get initiativeMode() {
+    return initiativeMode();
   }
 };
 

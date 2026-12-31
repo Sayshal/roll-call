@@ -279,7 +279,7 @@ export class FocusMode {
   /** Ask the player which open sheets to close. */
   static async #promptCloseSheets() {
     const sheets = [...foundry.applications.instances.values(), ...Object.values(ui.windows)].filter(
-      (app) => (app instanceof DocumentSheetV2 || app instanceof foundry.appv1.api.DocumentSheet) && app.rendered
+      (app) => ((app instanceof DocumentSheetV2 && app.hasFrame) || app instanceof foundry.appv1.api.DocumentSheet) && app.rendered
     );
     if (!sheets.length) return;
     const groups = sheets.map((sheet) => {

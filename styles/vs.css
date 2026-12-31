@@ -61,7 +61,8 @@
   }
 
   .rc-vs-rule {
-    flex: 0 1 6rem;
+    flex: 1 1 0;
+    max-width: 6rem;
     height: 0.125rem;
     background: linear-gradient(90deg, transparent, var(--roll-call-accent));
 
@@ -71,13 +72,13 @@
   }
 
   .rc-vs-title {
-    overflow: hidden;
     color: var(--roll-call-title);
     font: 400 3.5rem/1.1 var(--roll-call-font-display);
-    text-overflow: ellipsis;
+    text-align: center;
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    white-space: nowrap;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
   }
 
   .rc-vs-cards {

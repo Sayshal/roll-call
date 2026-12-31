@@ -57,11 +57,37 @@ export function canSee(viewer, combatant, element) {
 export function playersSee(combatant, element) {
   if (!cachedSetting(MODULE.SETTINGS.PRIVACY_ENABLED)) return true;
   if (combatant.hidden) return false;
-  if (element === 'name' && combatant.getFlag(MODULE.ID, MODULE.FLAGS.NAMED)) return true;
-  const rule = cachedSetting(MODULE.SETTINGS.PRIVACY_RULES)[DISPOSITION_NAMES[combatantDisposition(combatant)].toLowerCase()];
+  if (element === 'name') return !nameMasked(combatant);
+  const rule = ruleFor(combatant);
   if (element === 'health') return rule.health === 'exact';
   if (element === 'estimate') return rule.health !== 'hidden';
   return rule[element];
+}
+
+/**
+ * Whether NPCs join combat hidden until a player sees them.
+ * @returns {boolean} Whether they do.
+ */
+export function hidesUntilSeen() {
+  return game.settings.get(MODULE.ID, MODULE.SETTINGS.PRIVACY_ENABLED) && game.settings.get(MODULE.ID, MODULE.SETTINGS.HIDE_UNTIL_SEEN);
+}
+
+/**
+ * The privacy rule for a combatant's disposition.
+ * @param {Combatant} combatant The combatant.
+ * @returns {object} The rule.
+ */
+function ruleFor(combatant) {
+  return cachedSetting(MODULE.SETTINGS.PRIVACY_RULES)[DISPOSITION_NAMES[combatantDisposition(combatant)].toLowerCase()];
+}
+
+/**
+ * Whether non-owners see a masked name for a combatant once it is not hidden.
+ * @param {Combatant} combatant The combatant.
+ * @returns {boolean} Whether its name is masked.
+ */
+export function nameMasked(combatant) {
+  return cachedSetting(MODULE.SETTINGS.PRIVACY_ENABLED) && !combatant.getFlag(MODULE.ID, MODULE.FLAGS.NAMED) && !ruleFor(combatant).name;
 }
 
 /**
@@ -78,7 +104,7 @@ export function realNames(combatant) {
  * @param {User} viewer The viewing user.
  * @param {Combatant} combatant The combatant.
  * @param {object} [options] Options.
- * @param {boolean} [options.numbered] Add the mask number while another combatant shares the masked name.
+ * @param {boolean} [options.numbered] Add the mask number while another visible combatant with a hidden name shares the masked name.
  * @returns {string} Display name.
  */
 export function displayName(viewer, combatant, { numbered = true } = {}) {
@@ -90,14 +116,16 @@ export function displayName(viewer, combatant, { numbered = true } = {}) {
  * The masked name players see for a combatant whose name Privacy hides.
  * @param {Combatant} combatant The combatant.
  * @param {object} [options] Options.
- * @param {boolean} [options.numbered] Add the mask number while another visible combatant shares the masked name.
+ * @param {boolean} [options.numbered] Add the mask number while another visible combatant with a hidden name shares the masked name.
  * @returns {string} Masked name.
  */
 export function maskedLabel(combatant, { numbered = true } = {}) {
   const masked = maskedName(combatant);
   const number = combatant.getFlag(MODULE.ID, MODULE.FLAGS.MASK_NUMBER);
   if (!numbered || !number) return masked;
-  const twin = combatant.combat?.combatants.some((other) => other !== combatant && !other.hidden && other.getFlag(MODULE.ID, MODULE.FLAGS.MASK_NUMBER) && maskedName(other) === masked);
+  const twin = combatant.combat?.combatants.some(
+    (other) => other !== combatant && !other.hidden && other.getFlag(MODULE.ID, MODULE.FLAGS.MASK_NUMBER) && nameMasked(other) && maskedName(other) === masked
+  );
   return twin ? `${masked} ${number}` : masked;
 }
 

@@ -2,7 +2,7 @@ import { getAdapter } from '../../adapters/registry.mjs';
 import { MODULE } from '../../constants.mjs';
 import { stackGroupKey } from '../../utils/card-data.mjs';
 import { combatantFor, initiativeMode, onConditionChange, registerDefeatWatcher } from '../../utils/combat.mjs';
-import { rollCallContextOptions } from '../../utils/core-actions.mjs';
+import { panToUnowned, rollCallContextOptions } from '../../utils/core-actions.mjs';
 import { logEntries } from '../../utils/damage-log.mjs';
 import { turnHeld } from '../../utils/dice.mjs';
 import { canSee, displayName } from '../../utils/privacy.mjs';
@@ -695,7 +695,7 @@ export class RollCallTracker extends CombatTracker {
 
   /** @inheritdoc */
   _onCombatantMouseDown(event, target) {
-    if (event.target.closest('.rc-tab-drawer, .rc-tab-init')) return;
+    if (event.target.closest('.rc-tab-drawer, .rc-tab-init') || panToUnowned(event, combatantFor(target, this.viewed))) return;
     return super._onCombatantMouseDown(event, target);
   }
 }

@@ -155,7 +155,7 @@ function cardButtons(combatant, members, active) {
   }
   if (game.user.isGM && canNudge(combatant)) buttons.push({ action: 'nudge', icon: 'fa-bell', label: 'ROLLCALL.Nudge.Action' });
   if (combatant.sceneId === canvas.scene?.id && game.user.hasPermission('PING_CANVAS')) buttons.push({ action: 'ping', icon: 'fa-bullseye', label: 'COMBATANT.Ping' });
-  if (!active && !canRoll && combatant.token) buttons.push({ action: 'pan', icon: 'fa-magnifying-glass-location', label: 'COMBATANT.PanTo' });
+  if ((!active || !combatant.isOwner) && !canRoll && combatant.token) buttons.push({ action: 'pan', icon: 'fa-magnifying-glass-location', label: 'COMBATANT.PanTo' });
   if (game.user.isGM) buttons.push({ icon: 'fa-ellipsis-vertical', label: 'ROLLCALL.Dock.More', cssClass: 'rc-more', combatantId: combatant.id });
   return buttons;
 }
@@ -213,15 +213,14 @@ function turnState(combat, combatant, indexes) {
     const active = sideActive(combatant);
     return { active, acted: active && !!combatant.getFlag(MODULE.ID, MODULE.FLAGS.DONE), onDeck: false };
   }
-  const standard = mode === 'standard';
-  const picking = !standard && !!pickLabel(combat);
+  const picking = mode !== 'standard' && !!pickLabel(combat);
   const turn = actingIndex(combat, indexes);
   const current = combat.started && index === turn;
   const active = current && !picking;
   return {
     active,
     acted: combat.started && (index < (turn ?? 0) || (current && picking)),
-    onDeck: standard && combat.started && combat.turn != null && !current && upNext(combat) === combatant && !initiativeRolling(combat)
+    onDeck: combat.started && combat.turn != null && !current && upNext(combat) === combatant && !initiativeRolling(combat)
   };
 }
 

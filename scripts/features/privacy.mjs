@@ -1,6 +1,6 @@
 import { MODULE } from '../constants.mjs';
 import { isEvent, viewedCombat } from '../utils/combat.mjs';
-import { canSee, displayName, maskedName, nextMaskNumber } from '../utils/privacy.mjs';
+import { canSee, displayName, hidesUntilSeen, maskedName, nameMasked, nextMaskNumber } from '../utils/privacy.mjs';
 import { onSettingChange, suiteEnabled } from '../utils/settings.mjs';
 
 /** Hides combatant details from players in the core tracker and on the canvas. */
@@ -24,6 +24,7 @@ export class Privacy {
     Hooks.on(MODULE.RELAY.REVEAL, Privacy.#onReveal);
     onSettingChange([MODULE.SETTINGS.NAME_MASK, MODULE.SETTINGS.PRIVACY_RULES], () => ui.combat.render());
     onSettingChange([MODULE.SETTINGS.NAME_MASK], Privacy.#renumber);
+    Hooks.on('updateToken', (token, changes) => 'disposition' in changes && Privacy.#numberToken(token));
     const report = () => Privacy.#reportSeen(atlas);
     for (const hook of ['sightRefresh', 'createCombatant']) Hooks.on(hook, report);
     Hooks.on('refreshToken', foundry.utils.debounce(report, 100));
@@ -82,34 +83,50 @@ export class Privacy {
    * @param {Combatant} combatant The combatant being created.
    */
   static #hideOnCreate(combatant) {
-    if (
-      !game.settings.get(MODULE.ID, MODULE.SETTINGS.PRIVACY_ENABLED) ||
-      !game.settings.get(MODULE.ID, MODULE.SETTINGS.HIDE_UNTIL_SEEN) ||
-      combatant.hasPlayerOwner ||
-      combatant.hidden ||
-      isEvent(combatant)
-    )
-      return;
+    if (!hidesUntilSeen() || combatant.hasPlayerOwner || combatant.hidden || isEvent(combatant)) return;
     combatant.updateSource({ hidden: true, flags: { [MODULE.ID]: { [MODULE.FLAGS.AUTO_HIDDEN]: true } } });
   }
 
   /**
-   * Give a visible NPC its mask number as it joins.
+   * Whether a combatant still needs a mask number: every NPC, and a player's combatant whose name is masked.
+   * @param {Combatant} combatant The combatant.
+   * @returns {boolean} Whether to number it.
+   */
+  static #needsNumber(combatant) {
+    return !isEvent(combatant) && !combatant.getFlag(MODULE.ID, MODULE.FLAGS.MASK_NUMBER) && (!combatant.hasPlayerOwner || nameMasked(combatant));
+  }
+
+  /**
+   * Give a visible combatant its mask number as it joins.
    * @param {Combatant} combatant The combatant being created.
    */
   static #numberOnCreate(combatant) {
-    if (combatant.hasPlayerOwner || combatant.hidden || isEvent(combatant) || combatant.getFlag(MODULE.ID, MODULE.FLAGS.MASK_NUMBER)) return;
+    if (combatant.hidden || !Privacy.#needsNumber(combatant)) return;
     combatant.updateSource({ [`flags.${MODULE.ID}.${MODULE.FLAGS.MASK_NUMBER}`]: nextMaskNumber(combatant) });
   }
 
   /**
-   * Give a hidden NPC its mask number when it is revealed, after every number already shown.
+   * Give a hidden combatant its mask number when it is revealed, after every number already shown.
    * @param {Combatant} combatant The combatant being updated.
    * @param {object} changes Pending changes.
    */
   static #numberOnReveal(combatant, changes) {
-    if (changes.hidden !== false || combatant.hasPlayerOwner || isEvent(combatant) || combatant.getFlag(MODULE.ID, MODULE.FLAGS.MASK_NUMBER)) return;
+    if (changes.hidden !== false || !Privacy.#needsNumber(combatant)) return;
     foundry.utils.setProperty(changes, `flags.${MODULE.ID}.${MODULE.FLAGS.MASK_NUMBER}`, nextMaskNumber(combatant));
+  }
+
+  /**
+   * On the primary GM, number a token's visible combatants when its new disposition masks their name.
+   * @param {TokenDocument} token The token.
+   */
+  static #numberToken(token) {
+    if (!ATLAS.isPrimaryGM) return;
+    for (const combat of game.combats) {
+      for (const combatant of combat.combatants) {
+        if (combatant.token !== token || combatant.hidden || !Privacy.#needsNumber(combatant)) continue;
+        combatant.setFlag(MODULE.ID, MODULE.FLAGS.MASK_NUMBER, nextMaskNumber(combatant));
+      }
+    }
   }
 
   /** On the primary GM, give combatants new mask numbers where a changed masked name leaves two sharing one. */
@@ -145,7 +162,7 @@ export class Privacy {
   static #reportSeen(atlas) {
     if (game.user.isGM) return;
     const combat = viewedCombat();
-    if (!combat?.combatants.size || !game.settings.get(MODULE.ID, MODULE.SETTINGS.PRIVACY_ENABLED) || !game.settings.get(MODULE.ID, MODULE.SETTINGS.HIDE_UNTIL_SEEN)) return;
+    if (!combat?.combatants.size || !hidesUntilSeen()) return;
     const seen = combat.combatants.filter(
       (combatant) => combatant.hidden && combatant.getFlag(MODULE.ID, MODULE.FLAGS.AUTO_HIDDEN) && !Privacy.#reported.has(combatant.id) && combatant.token?.object?.isVisible
     );

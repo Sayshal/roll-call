@@ -189,6 +189,7 @@ export class RollCallDock extends HandlebarsApplicationMixin(ApplicationV2) {
     MODULE.SETTINGS.DOCK_TUCK,
     MODULE.SETTINGS.DOCK_VIEW,
     MODULE.SETTINGS.HEALTH_BUCKETS,
+    MODULE.SETTINGS.INITIATIVE_REROLL,
     MODULE.SETTINGS.INITIATIVE_SETUP_ORDER,
     MODULE.SETTINGS.INITIATIVE_REVERSE,
     MODULE.SETTINGS.NAME_MASK,
@@ -236,7 +237,7 @@ export class RollCallDock extends HandlebarsApplicationMixin(ApplicationV2) {
       (actor, changes) => ['name', 'img', 'system', 'ownership'].some((key) => key in changes) && dock.#renderCards((combatant) => combatant.actor === actor || combatant.token?.baseActor === actor)
     );
     onConditionChange((actor) => dock.#renderCards((combatant) => combatant.actor === actor));
-    Hooks.on('updateToken', (token, changes) => this.#TOKEN_KEYS.some((key) => key in changes) && dock.#renderCards((combatant) => combatant.token === token));
+    Hooks.on('updateToken', (token, changes) => this.#TOKEN_KEYS.some((key) => key in changes) && dock.#renderCards((combatant) => combatant.token === token || 'disposition' in changes));
     Hooks.on('targetToken', (_user, token) => dock.#renderCards((combatant) => combatant.token === token.document));
     Hooks.on('hoverToken', (token, hovered) => dock.#markHover(token, hovered));
     RollCallDock.#patchBorder();
@@ -464,13 +465,13 @@ export class RollCallDock extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   /**
-   * Re-render one card, or the whole dock when order or membership may have changed.
+   * Re-render one card, or the whole dock when order, membership or mask numbers may have changed.
    * @param {Combatant} combatant The updated combatant.
    * @param {object} changes Changed data.
    */
   #onUpdateCombatant(combatant, changes) {
     if (combatant.combat !== viewedCombat()) return;
-    if (['initiative', 'hidden', 'defeated'].some((key) => key in changes)) this.#queueRefresh();
+    if (['initiative', 'hidden', 'defeated'].some((key) => key in changes) || foundry.utils.hasProperty(changes, `flags.${MODULE.ID}.${MODULE.FLAGS.NAMED}`)) this.#queueRefresh();
     else this.#renderCards((c) => c === combatant);
   }
 
