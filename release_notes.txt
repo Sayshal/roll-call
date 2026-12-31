@@ -1,3 +1,3 @@
 ## Bug Fixes
 
-- Turn banners and other announcements waiting behind the Versus screen are no longer lost when the GM clicks "Show Versus Screen" again while it is up. They play after it closes
+- The combat dock was slow to redraw in fights with many combatants, including on turn changes. It now redraws faster. Card layout is unchanged
