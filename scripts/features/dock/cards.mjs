@@ -8,7 +8,7 @@ import { estimateFor } from '../../utils/health.mjs';
 import { canNudge } from '../../utils/nudge.mjs';
 import { canSee, displayName } from '../../utils/privacy.mjs';
 import { eventWhen, reachedCount, upcomingEvents, upNext } from '../../utils/round-events.mjs';
-import { suiteEnabled } from '../../utils/settings.mjs';
+import { cachedSetting, suiteEnabled } from '../../utils/settings.mjs';
 import { canClaim, pickLabel, sideActive } from '../../utils/sides.mjs';
 
 /** @type {number} Most mini portraits a stacked card shows, counting the `+N` mini for the rest. */
@@ -118,7 +118,7 @@ export function prepareCard(combat, members, view) {
     effects: canSee(game.user, combatant, 'effects') ? effectIcons(combatant) : [],
     avgTurn: average == null ? null : _loc('ROLLCALL.Dock.AvgTurn', { time: formatClock(average) }),
     movement,
-    legendary: legendaryPips(combatant, combat.started && !active && suiteEnabled(MODULE.SUITES.REMINDERS) && game.settings.get(MODULE.ID, MODULE.SETTINGS.LEGENDARY_PROMPT)),
+    legendary: legendaryPips(combatant, combat.started && !active && suiteEnabled(MODULE.SUITES.REMINDERS) && cachedSetting(MODULE.SETTINGS.LEGENDARY_PROMPT)),
     stack: members.length > 1 ? prepareStack(combat, members, combatant, indexes) : null,
     buttons: cardButtons(combatant, members, active)
   };

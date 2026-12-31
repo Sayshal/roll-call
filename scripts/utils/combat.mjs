@@ -168,7 +168,7 @@ export function guardAdvances() {
  * @returns {string} `standard`, `side`, `zipper` or `popcorn`.
  */
 export function initiativeMode() {
-  return suiteEnabled(MODULE.SUITES.INITIATIVE) ? game.settings.get(MODULE.ID, MODULE.SETTINGS.INITIATIVE_MODE) : 'standard';
+  return suiteEnabled(MODULE.SUITES.INITIATIVE) ? cachedSetting(MODULE.SETTINGS.INITIATIVE_MODE) : 'standard';
 }
 
 /**

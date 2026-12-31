@@ -52,6 +52,9 @@ export class RollCallDock extends HandlebarsApplicationMixin(ApplicationV2) {
   /** @type {Map<string, DOMRect>} Card part positions captured before a render, keyed by part id. */
   #positions = new Map();
 
+  /** @type {Map<string, {size: string, clipped: boolean}>} Fitted sizes of overflowing card names, keyed by everything that decides the fit. */
+  #nameFits = new Map();
+
   /** @type {Map<string, Combatant[]>} Cards of the current render, keyed by the first combatant's id. */
   #stacks = new Map();
 
@@ -643,14 +646,31 @@ export class RollCallDock extends HandlebarsApplicationMixin(ApplicationV2) {
       name.closest('.rc-blade')
         ? name.scrollWidth > name.clientWidth || name.scrollHeight - name.clientHeight > parseFloat(getComputedStyle(name).fontSize) / 2
         : range.getBoundingClientRect().width > name.clientWidth;
-    for (const name of this.element.querySelectorAll('.rc-codex .rc-name, .rc-blade .rc-name')) {
+    const names = [...this.element.querySelectorAll('.rc-codex .rc-name, .rc-blade .rc-name')];
+    for (const name of names) {
       name.style.fontSize = '';
       name.classList.remove('is-clipped');
-      let size = parseFloat(getComputedStyle(name).fontSize);
-      const min = size * 0.7;
-      range.selectNodeContents(name);
-      while (overflows(name) && size > min) name.style.fontSize = `${(size -= 0.5)}px`;
-      if (name.closest('.rc-blade')) name.classList.toggle('is-clipped', name.scrollWidth > name.clientWidth);
+    }
+    const oversized = names
+      .filter((name) => {
+        range.selectNodeContents(name);
+        return overflows(name);
+      })
+      .map((name) => {
+        const { fontFamily, fontSize } = getComputedStyle(name);
+        return { name, size: parseFloat(fontSize), key: [this.#view.className, fontFamily, fontSize, name.clientWidth, name.clientHeight, name.textContent].join('|') };
+      });
+    for (const { name, size: full, key } of oversized) {
+      let fit = this.#nameFits.get(key);
+      if (!fit) {
+        let size = full;
+        range.selectNodeContents(name);
+        while (overflows(name) && size > full * 0.7) name.style.fontSize = `${(size -= 0.5)}px`;
+        fit = { size: name.style.fontSize, clipped: !!name.closest('.rc-blade') && name.scrollWidth > name.clientWidth };
+        if (document.fonts.status === 'loaded') this.#nameFits.set(key, fit);
+      }
+      name.style.fontSize = fit.size;
+      name.classList.toggle('is-clipped', fit.clipped);
     }
   }
 
@@ -706,7 +726,7 @@ export class RollCallDock extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** Mark cards that follow a non-card in display order, so tucking never slides them under it. */
   #markLeads() {
-    const orders = new Map([...this.element.querySelectorAll(':scope > .rc-card, .rc-strip > *')].map((item) => [item, Number(getComputedStyle(item).order)]));
+    const orders = new Map([...this.element.querySelectorAll(':scope > .rc-card, .rc-strip > *')].map((item) => [item, Number(item.style.order)]));
     const items = [...orders.keys()].sort((a, b) => orders.get(a) - orders.get(b));
     items.forEach((item, index) => item.classList.toggle('is-first', item.matches('.rc-card') && !items[index - 1]?.matches('.rc-card')));
   }

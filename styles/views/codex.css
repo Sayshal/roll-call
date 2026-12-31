@@ -420,7 +420,6 @@
     --roll-call-codex-w: 7.75rem;
 
     z-index: 101;
-    order: -1;
 
     .rc-codex-frame {
       z-index: 1;
