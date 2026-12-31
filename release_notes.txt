@@ -1,3 +1,26 @@
+## New Features
+
+- Macros and modules can read the current initiative mode from `initiativeMode` on the Roll Call API. It returns `standard`, `side`, `zipper` or `popcorn`, and `standard` while Enable Initiative Tools is off
+
 ## Bug Fixes
 
-- The combat dock was slow to redraw in fights with many combatants, including on turn changes. It now redraws faster. Card layout is unchanged
+- Clicking an enemy's dock card or its row in Roll Call's combat tab deselected the player's own token. A click now keeps that token selected and pans to the enemy if its token is visible to the player
+- In Side mode with Enable Turn Tools and Reroll Every Round on, a side that ended one round and won the face-off for the next got its Turn Banner twice, and Your Turn Sound could also play at the end of the old round. Both now come once, as the new round begins
+- In Side mode with Enable Turn Tools on, when a side's turn began, Your Turn Sound played only for whoever controls the side's first combatant. It now plays for everyone with a combatant on that side, except when combat starts
+- In Zipper and Popcorn, the Turn Banner and Next Notice named a next combatant before anyone was picked. They no longer do, and Next Sound no longer plays in Side, Zipper or Popcorn
+- Side names on the Versus screen were cut off in narrow windows. The lines beside them now shrink first, and long names wrap
+- The Boss Health Bar did not move when the dock opened, closed or changed size, so the two could overlap. It now moves when the dock does any of these
+- The current combatant's dock card had no pan button for players who do not own it. They can now pan to it if its token is visible to them
+- When a name becomes known or a token's disposition changes, the numbers after masked names now update on all dock cards at once
+- With Enable Privacy on, a death save that Death Save Roll Mode forces to "Private to Gamemasters" or "Blind to Gamemasters" did not reach the GM when the roller's own mode was "Self Only". It now does
+- With Enable Privacy on, a masked enemy kept a number such as "Unknown 2" when no other combatant had a hidden name. Numbers now show only while two or more visible combatants with hidden names share a masked name
+- With Enable Privacy on, a player's combatant got no number when Privacy Rules hid its name. It now gets one when it joins the encounter, when it is unhidden, or when its token's disposition changes and hides the name
+- With Enable Privacy on, picking "Public as User" in the dnd5e initiative window for an NPC with hidden initiative still posted the roll privately. The roll is now public, whatever the GM's own roll mode is. Initiative rolls made for these NPCs without the window stay private
+- With Enable Privacy on, the dnd5e death save window showed the roller's own roll mode instead of Death Save Roll Mode. It now opens on the forced mode and the field is locked
+- With Enable Privacy on, the dnd5e initiative window opened on "Public as User" for NPCs whose initiative is hidden from players, although the roll was posted privately. It now opens on "Private to Gamemasters", also for an NPC that joins the encounter by rolling if its initiative will be hidden from players, including by Hide Until Seen
+- With Offer to Close Open Sheets on, the Close Open Sheets window listed the pages shown inside an open journal as separate sheets. It now lists only sheets that have their own window
+- With Reroll Every Round on in Standard mode, the last turn of a round named a next combatant from the old order. The dock, Next marker, Turn Banner, Next Notice and Next Sound now name nobody until the reroll
+
+## Changes
+
+- The Next Notice and Next Sound settings show only in Standard mode

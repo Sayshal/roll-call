@@ -1,3 +1,7 @@
+## New Features
+
+- Macros and modules can read the current initiative mode from `initiativeMode` on the Roll Call API
+
 ## Bug Fixes
 
-- 1 bug squashed
+- 16 bugs squashed
